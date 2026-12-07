@@ -14,6 +14,7 @@ export function Screen({
   title,
   subtitle,
   right,
+  center,
   onRefresh,
   refreshing = false,
   onPull,
@@ -23,6 +24,8 @@ export function Screen({
   title: string;
   subtitle?: string;
   right?: React.ReactNode;
+  /** Shown in the middle of the title line (Today's small animated icon). */
+  center?: React.ReactNode;
   onRefresh?: () => void;
   refreshing?: boolean;
   /** Web: pull the page down from the top and let go to run this. */
@@ -93,6 +96,14 @@ export function Screen({
             <H1>{title}</H1>
           </View>
           {right}
+          {center && (
+            <View
+              pointerEvents="none"
+              style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 38, alignItems: 'center', justifyContent: 'center' }}
+            >
+              {center}
+            </View>
+          )}
         </View>
         {children}
       </View>
