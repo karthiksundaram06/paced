@@ -92,6 +92,16 @@ export function useReduceMotion(): boolean {
 /** Animated's native driver doesn't exist on web. */
 export const NATIVE_DRIVER = !IS_WEB_UI;
 
+const PRESS_TRANSITION = IS_WEB_UI
+  ? ({ transitionProperty: 'transform, opacity', transitionDuration: '140ms', transitionTimingFunction: 'ease' } as unknown as ViewStyle)
+  : undefined;
+
+/** Press feedback: shrinks a touch while held, like iPhone buttons. With Reduce Motion it only dims. */
+export function pressStyle(pressed: boolean, reduce: boolean, dim = 0.9): ViewStyle {
+  if (reduce) return { opacity: pressed ? 0.75 : 1 };
+  return { ...PRESS_TRANSITION, opacity: pressed ? dim : 1, transform: [{ scale: pressed ? 0.97 : 1 }] };
+}
+
 /** Progress bar. Changes glide (a running timer, logged time) instead of jumping. */
 export function Progress({ value, color }: { value: number; color?: string }) {
   const t = useTheme();
@@ -133,6 +143,7 @@ export function Button({
   style?: ViewStyle;
 }) {
   const t = useTheme();
+  const reduce = useReduceMotion();
   const bg = kind === 'primary' ? t.accent : kind === 'secondary' ? t.cardAlt : kind === 'danger' ? t.danger + '1A' : 'transparent';
   const fg = kind === 'primary' ? t.accentText : kind === 'danger' ? t.danger : t.accent;
   return (
@@ -141,7 +152,8 @@ export function Button({
       disabled={disabled}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
+        { backgroundColor: bg },
+        disabled ? { opacity: 0.4 } : pressStyle(pressed, reduce, 0.85),
         kind === 'secondary' && { borderWidth: StyleSheet.hairlineWidth, borderColor: t.border },
         style,
       ]}
@@ -166,20 +178,23 @@ export function RoundButton({
   size?: number;
 }) {
   const t = useTheme();
+  const reduce = useReduceMotion();
   const c = color ?? t.accent;
   return (
     <Pressable
       onPress={onPress}
       hitSlop={8}
-      style={({ pressed }) => ({
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: filled ? c : c + '1F',
-        opacity: pressed ? 0.6 : 1,
-      })}
+      style={({ pressed }) => [
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: filled ? c : c + '1F',
+        },
+        pressStyle(pressed, reduce, 0.8),
+      ]}
     >
       <Ionicons name={icon} size={size * 0.48} color={filled ? t.accentText : c} />
     </Pressable>
@@ -188,13 +203,15 @@ export function RoundButton({
 
 export function Chip({ label, selected, onPress, color }: { label: string; selected: boolean; onPress: () => void; color?: string }) {
   const t = useTheme();
+  const reduce = useReduceMotion();
   const c = color ?? t.accent;
   return (
     <Pressable
       onPress={onPress}
-      style={[
+      style={({ pressed }) => [
         styles.chip,
         { borderColor: selected ? c : t.border, backgroundColor: selected ? c + '22' : t.card },
+        pressStyle(pressed, reduce),
       ]}
     >
       <Text style={{ color: selected ? c : t.text, fontWeight: selected ? '700' : '500', fontSize: 14 }}>{label}</Text>

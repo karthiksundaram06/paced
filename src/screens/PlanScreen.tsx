@@ -9,7 +9,7 @@ import { MIN, startOfDay } from '../scheduler';
 import { IS_WEB, useStore } from '../store';
 import { useTheme } from '../theme';
 import type { Project, Task, WorkBlock } from '../types';
-import { Button, Card, Empty, Icon, Muted, Progress, SectionTitle, StatusPill } from '../ui';
+import { Button, Card, Empty, Icon, Muted, pressStyle, Progress, SectionTitle, StatusPill, useReduceMotion } from '../ui';
 
 export function PlanScreen({
   onOpenTask,
@@ -22,6 +22,7 @@ export function PlanScreen({
 }) {
   const t = useTheme();
   const s = useStore();
+  const reduce = useReduceMotion();
   const { plan, tasks, projects, now, settings, sync, syncing, permission } = s;
   const taskById = new Map(tasks.map((x) => [x.id, x]));
   const projectOf = (task?: Task) => projects.find((p) => p.id === task?.projectId);
@@ -103,7 +104,7 @@ export function PlanScreen({
             const tp = plan.tasks[x.id];
             const line = deadlineLine(x, tp, now);
             return (
-              <Pressable key={x.id} onPress={() => onOpenTask(x)}>
+              <Pressable key={x.id} onPress={() => onOpenTask(x)} style={({ pressed }) => pressStyle(pressed, reduce)}>
                 <Card style={{ gap: 6 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Text style={{ color: t.text, fontWeight: '700', flex: 1 }} numberOfLines={1}>
@@ -131,7 +132,7 @@ export function PlanScreen({
           {activeProjects.map((p) => {
             const pp = plan.projects[p.id];
             return (
-              <Pressable key={p.id} onPress={() => onOpenProject(p)}>
+              <Pressable key={p.id} onPress={() => onOpenProject(p)} style={({ pressed }) => pressStyle(pressed, reduce)}>
                 <Card style={{ gap: 8 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: p.color }} />

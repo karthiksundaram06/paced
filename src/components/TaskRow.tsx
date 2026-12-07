@@ -5,7 +5,7 @@ import { loggedSecNow } from '../scheduler';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
 import type { Task, TaskPlan } from '../types';
-import { Icon, Progress, RoundButton, StatusPill } from '../ui';
+import { Icon, Progress, pressStyle, RoundButton, StatusPill, useReduceMotion } from '../ui';
 import { CountdownPill } from './Countdown';
 
 /**
@@ -58,6 +58,7 @@ export function deadlineLine(task: Task, tp: TaskPlan | undefined, now: number):
 export function TaskRow({ task, onPress, showProject = false }: { task: Task; onPress: () => void; showProject?: boolean }) {
   const t = useTheme();
   const { plan, timer, now, projects, startTimer, stopTimer, setDone, settings } = useStore();
+  const reduce = useReduceMotion();
   const tp = plan.tasks[task.id];
   const running = timer?.taskId === task.id;
   const logged = loggedSecNow(task, timer, now);
@@ -70,7 +71,7 @@ export function TaskRow({ task, onPress, showProject = false }: { task: Task; on
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.row, { backgroundColor: running ? t.accent + '14' : t.card, opacity: pressed ? 0.75 : 1 }]}
+      style={({ pressed }) => [styles.row, { backgroundColor: running ? t.accent + '14' : t.card }, pressStyle(pressed, reduce)]}
     >
       <Pressable hitSlop={10} onPress={() => setDone(task.id, !task.done)} style={{ paddingTop: 1 }}>
         <Icon name={task.done ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={task.done ? t.ok : t.faint} />
