@@ -65,6 +65,7 @@ export interface SyncState {
   lastWritten?: number;
   pendingPaste?: boolean; // web: the shortcut was opened and its result hasn't come back yet
   lastAutoAt?: number; // web: last automatic hand-off to Shortcuts (loop guard)
+  handoffAt?: number; // web: when the current hand-off to Shortcuts started
   writtenBusyKey?: string; // web: calendar events the last written plan was based on
   backupAt?: number; // web: when the newest iCloud Drive backup seen so far was saved
   backupReadAt?: number; // web: when a backup last came back from the shortcut

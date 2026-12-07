@@ -22,6 +22,7 @@ export const RELEASES: Release[] = [
       'Buttons and cards shrink a touch while you press them.',
       "Today's numbers roll to their new value when they change.",
       'Version number and these patch notes at the bottom of Settings.',
+      'Fix: when Safari won\'t open Shortcuts, sync no longer hangs on "Syncing…". Paced says what to do and keeps your changes marked as not yet synced.',
     ],
   },
   {

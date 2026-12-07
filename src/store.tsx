@@ -115,6 +115,11 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
  * - "Update Calendar automatically" (autoWrite): soon after each change.
  * - "Sync automatically" (autoSync, needs the iCloud Drive backup): batched, so a burst of edits is one save.
  */
+/** A hand-off that hasn't sent the page to the background by now didn't open Shortcuts. */
+const HANDOFF_CHECK_MS = 5000;
+/** A hand-off with no answer for this long (shortcut abandoned) stops counting as "Syncing…". */
+const HANDOFF_STALE_MS = 3 * 60_000;
+
 function autoPace(s: Settings, sy: SyncState): { wait: number; gap: number } | null {
   if (s.autoWrite) return { wait: 5_000, gap: 30_000 };
   if (s.autoSync !== false && (sy.backupSetup || sy.backupAt)) return { wait: 20_000, gap: 120_000 };
@@ -235,6 +240,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const ref = useRef({ tasks, allTasks, projects, settings, plan, permission, sync, timer, busy, dataChangedAt, tombstones, settingsAt });
   ref.current = { tasks, allTasks, projects, settings, plan, permission, sync, timer, busy, dataChangedAt, tombstones, settingsAt };
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  /** Set when Safari refused to open Shortcuts: no more automatic hand-offs until the page reloads. */
+  const handoffBlocked = useRef(false);
   const [uiBusy, setUiBusy] = useState(false);
   const uiBusyRef = useRef(false);
   uiBusyRef.current = uiBusy;
@@ -300,6 +307,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     // writing would clear the shared "Paced" calendar and replace the iCloud Drive backup with an empty one.
     const readOnly = events.length === 0 && all.length === 0 && ps.length === 0 && !(sy.lastWritten && sy.lastWritten > 0);
     const data = encodeSnapshot(makeSnapshot({ tasks: all, projects: ps, settings: st, settingsAt: sa, tombstones: tb }, t));
+    const before = { lastSyncAt: sy.lastSyncAt, lastWritten: sy.lastWritten, writtenBusyKey: sy.writtenBusyKey };
     setSync((x) => ({
       ...x,
       lastSyncAt: t,
@@ -308,15 +316,42 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       lastError: undefined,
       writtenBusyKey: busyKey(b),
       lastAutoAt: t, // any hand-off (auto or manual) counts for the loop guard
+      handoffAt: t,
     }));
     // Give storage a moment to save before iOS switches to the Shortcuts app.
     setTimeout(() => {
+      // If Safari refuses to open Shortcuts ("address is invalid", or its "Open in Shortcuts?" was
+      // cancelled earlier in this tab), the page never goes to the background. Notice that and undo
+      // the hand-off, so the pill doesn't hang on "Syncing…" and the changes still count as unsynced.
+      let left = false;
+      const onHide = () => {
+        if (document.visibilityState === 'hidden') left = true;
+      };
+      const onPageHide = () => {
+        left = true;
+      };
+      document.addEventListener('visibilitychange', onHide);
+      window.addEventListener('pagehide', onPageHide);
       window.location.href = shortcutUrl(readOnly ? null : events, `${window.location.origin}${window.location.pathname}`, data);
+      setTimeout(() => {
+        document.removeEventListener('visibilitychange', onHide);
+        window.removeEventListener('pagehide', onPageHide);
+        if (left || document.visibilityState === 'hidden' || !ref.current.sync.pendingPaste || ref.current.sync.handoffAt !== t) return;
+        handoffBlocked.current = true; // Safari won't let this tab open apps again until it's reloaded
+        setSync((x) => (x.handoffAt === t ? { ...x, ...before, pendingPaste: false } : x));
+        setNotice({
+          ok: false,
+          text: auto
+            ? "Safari didn't open Shortcuts, so this wasn't synced yet. Reload the page, then pull down to sync."
+            : "Safari didn't open Shortcuts. Reload the page and pull down again; if Safari asks to open Shortcuts, tap Open.",
+        });
+      }, HANDOFF_CHECK_MS);
     }, 400);
   }, []);
 
   const syncNow = useCallback(async () => {
     if (IS_WEB) {
+      handoffBlocked.current = false;
       startShortcutSync(false);
       return;
     }
@@ -471,6 +506,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     window.history.replaceState(null, '', window.location.pathname);
     if (ret.status === 'done' && ret.result !== undefined) {
       const r = importBusyText(ret.result);
+      // The shortcut did run with what was handed over, even if this tab gave up waiting for it.
+      if (r.ok) setSync((x) => (x.handoffAt && x.handoffAt > (x.lastSyncAt ?? 0) ? { ...x, lastSyncAt: x.handoffAt } : x));
       setNotice({ ok: r.ok, text: r.ok ? `Calendar synced. ${r.message}` : r.message });
     } else {
       setSync((x) => ({ ...x, pendingPaste: false }));
@@ -485,6 +522,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, [loaded]);
+
+  // A hand-off nobody came back from (shortcut abandoned, or an old one from before this fix) stops
+  // showing as "Syncing…" after a few minutes.
+  useEffect(() => {
+    if (!IS_WEB || !sync.pendingPaste) return;
+    const started = sync.handoffAt ?? sync.lastSyncAt ?? 0;
+    const clear = () => setSync((x) => (x.pendingPaste && (x.handoffAt ?? x.lastSyncAt ?? 0) === started ? { ...x, pendingPaste: false } : x));
+    const left = HANDOFF_STALE_MS - (Date.now() - started);
+    if (left <= 0) {
+      clear();
+      return;
+    }
+    const h = setTimeout(clear, left);
+    return () => clearTimeout(h);
+  }, [sync.pendingPaste, sync.handoffAt, sync.lastSyncAt]);
 
   // Does the calendar need the current plan? Only when you added, changed, finished or deleted
   // tasks since the last sync (never just because Paced was opened), and not twice within 30 s.
@@ -501,7 +553,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     (delay: number) => {
       clearTimeout(autoTimer.current);
       autoTimer.current = setTimeout(() => {
-        if (document.visibilityState !== 'visible' || uiBusyRef.current || !needsWrite()) return;
+        if (document.visibilityState !== 'visible' || uiBusyRef.current || handoffBlocked.current || !needsWrite()) return;
         setNotice({ ok: true, text: ref.current.sync.backupSetup ? 'Saving your changes…' : 'Updating your calendar…' });
         startShortcutSync(true);
       }, delay);
