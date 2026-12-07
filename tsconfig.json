@@ -3,5 +3,5 @@
   "compilerOptions": {
     "strict": true
   },
-  "exclude": ["tests", "node_modules"]
+  "exclude": ["tests", "scripts", "node_modules"]
 }

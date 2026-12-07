@@ -12,7 +12,8 @@ import { WEEKDAY_SHORT, duration, relative } from '../format';
 import { startOfDay } from '../scheduler';
 import { IS_WEB, useStore } from '../store';
 import { ACCENTS, useTheme } from '../theme';
-import { Button, Card, Chip, Divider, Icon, Muted, SectionTitle } from '../ui';
+import { Button, Card, Chip, Divider, Icon, Muted, SectionTitle, Sheet } from '../ui';
+import { CURRENT_VERSION, releaseDate, RELEASES } from '../changelog';
 
 const FONTS: { key: 'system' | 'inter' | 'serif' | 'mono'; name: string; note: string; preview: string }[] = [
   { key: 'system', name: 'Default', note: 'iPhone system font', preview: '-apple-system, system-ui, sans-serif' },
@@ -26,6 +27,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
   const s = useStore();
   const { settings, permission, updateSettings } = s;
   const [calendars, setCalendars] = useState<CalendarApi.CalendarInfo[]>([]);
+  const [notesOpen, setNotesOpen] = useState(false);
 
   useEffect(() => {
     if (IS_WEB || permission !== 'granted') return;
@@ -361,6 +363,32 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
           rewritten.
         </Muted>
       </Card>
+
+      <Pressable
+        onPress={() => setNotesOpen(true)}
+        accessibilityLabel={`Paced version ${CURRENT_VERSION}. What's new`}
+        style={({ pressed }) => ({ alignItems: 'center', paddingVertical: 14, gap: 2, opacity: pressed ? 0.6 : 1 })}
+      >
+        <Text style={{ color: t.sub, fontSize: 13 }}>Paced · Version {CURRENT_VERSION}</Text>
+        <Text style={{ color: t.accent, fontSize: 13, fontWeight: '600' }}>What's new</Text>
+      </Pressable>
+
+      <Sheet visible={notesOpen} title="What's new" closeLabel="Done" onClose={() => setNotesOpen(false)}>
+        {RELEASES.map((r) => (
+          <View key={r.version} style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+              <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>Version {r.version}</Text>
+              <Text style={{ color: t.sub, fontSize: 13 }}>{releaseDate(r.date)}</Text>
+            </View>
+            {r.notes.map((n, i) => (
+              <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
+                <Text style={{ color: t.sub, fontSize: 14, lineHeight: 20 }}>•</Text>
+                <Text style={{ color: t.text, fontSize: 14, lineHeight: 20, flex: 1 }}>{n}</Text>
+              </View>
+            ))}
+          </View>
+        ))}
+      </Sheet>
     </Screen>
   );
 }

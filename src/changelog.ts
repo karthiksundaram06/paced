@@ -1,0 +1,95 @@
+/**
+ * Patch notes. One version per week that had updates: everything published in the same
+ * week goes into that week's version; the first update of a new week starts the next number.
+ * Newest first. CHANGELOG.md is generated from this (npx tsx scripts/changelog.ts) and a
+ * test checks the two match. Settings shows the version and these notes at the bottom.
+ */
+export interface Release {
+  version: number;
+  /** First published, YYYY-MM-DD */
+  date: string;
+  notes: string[];
+}
+
+export const RELEASES: Release[] = [
+  {
+    version: 5,
+    date: '2026-12-07',
+    notes: [
+      'A small animated icon in the middle of the Today header.',
+      'Shorter sync pill ("Just now"); its arrow turns while a sync is running.',
+      'Progress bars glide instead of jumping.',
+      'Buttons and cards shrink a touch while you press them.',
+      "Today's numbers roll to their new value when they change.",
+      'Version number and these patch notes at the bottom of Settings.',
+    ],
+  },
+  {
+    version: 4,
+    date: '2026-11-23',
+    notes: [
+      'Option to hide the seconds on every timer and countdown.',
+      'Calmer task cards in Tasks: just what needs attention, the progress bar and the next block.',
+      'Share to Paced: add a task straight from the share sheet (Brightspace, Safari), with the deadline asked first.',
+      'iPhone and iPad keep each other up to date through iCloud Drive by themselves.',
+    ],
+  },
+  {
+    version: 3,
+    date: '2026-11-17',
+    notes: [
+      'Tasks are backed up to iCloud Drive through the shortcut, and can be brought back from Calendar if Paced is ever emptied.',
+      'A new device (like an iPad) can no longer wipe the shared Paced calendar.',
+      'Work is spread over the days before each deadline instead of all at once.',
+      'One readable column on iPad.',
+      'An open Paced tab moves to the newest version by itself.',
+      'Lighter numbers on countdowns, the timer and stats.',
+    ],
+  },
+  {
+    version: 2,
+    date: '2026-11-14',
+    notes: [
+      'Calendar shows deadlines only by default; work blocks are optional.',
+      'Old Paced blocks are cleared from the last 30 days, so a task no longer shows up every day.',
+      'Deadlines that have passed are no longer planned.',
+      'Pull Today down to sync; swipe the task and project editors down to close them.',
+      'Lock Screen countdown widget (through Scriptable).',
+    ],
+  },
+  {
+    version: 1,
+    date: '2026-11-04',
+    notes: [
+      'First version: a to-do list that plans your work around your calendar and deadlines.',
+      'Live countdowns on every deadline.',
+      'Calendar sync through the Paced Sync shortcut when Paced opens; all-day and duplicate events are left out.',
+      'A paused task keeps its timer card with Resume.',
+      'Accent colours and fonts in Settings; deleted tasks can be restored from Deleted.',
+      'Week strip on Today.',
+    ],
+  },
+];
+
+export const CURRENT_VERSION = RELEASES[0].version;
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "2026-12-07" → "7 Dec 2026" (no time zones involved). */
+export function releaseDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${d} ${MONTHS[m - 1]} ${y}`;
+}
+
+export function changelogMarkdown(): string {
+  const parts = [
+    '# Patch notes',
+    '',
+    'One version per week that had updates. Each version is tagged in git (`v1`, `v2`, …) and shown at the bottom of Settings in Paced.',
+    '',
+  ];
+  for (const r of RELEASES) {
+    parts.push(`## Version ${r.version} · ${releaseDate(r.date)}`, '', ...r.notes.map((n) => `- ${n}`), '');
+  }
+  return parts.join('\n');
+}

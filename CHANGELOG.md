@@ -1,0 +1,45 @@
+# Patch notes
+
+One version per week that had updates. Each version is tagged in git (`v1`, `v2`, …) and shown at the bottom of Settings in Paced.
+
+## Version 5 · 7 Dec 2026
+
+- A small animated icon in the middle of the Today header.
+- Shorter sync pill ("Just now"); its arrow turns while a sync is running.
+- Progress bars glide instead of jumping.
+- Buttons and cards shrink a touch while you press them.
+- Today's numbers roll to their new value when they change.
+- Version number and these patch notes at the bottom of Settings.
+
+## Version 4 · 23 Nov 2026
+
+- Option to hide the seconds on every timer and countdown.
+- Calmer task cards in Tasks: just what needs attention, the progress bar and the next block.
+- Share to Paced: add a task straight from the share sheet (Brightspace, Safari), with the deadline asked first.
+- iPhone and iPad keep each other up to date through iCloud Drive by themselves.
+
+## Version 3 · 17 Nov 2026
+
+- Tasks are backed up to iCloud Drive through the shortcut, and can be brought back from Calendar if Paced is ever emptied.
+- A new device (like an iPad) can no longer wipe the shared Paced calendar.
+- Work is spread over the days before each deadline instead of all at once.
+- One readable column on iPad.
+- An open Paced tab moves to the newest version by itself.
+- Lighter numbers on countdowns, the timer and stats.
+
+## Version 2 · 14 Nov 2026
+
+- Calendar shows deadlines only by default; work blocks are optional.
+- Old Paced blocks are cleared from the last 30 days, so a task no longer shows up every day.
+- Deadlines that have passed are no longer planned.
+- Pull Today down to sync; swipe the task and project editors down to close them.
+- Lock Screen countdown widget (through Scriptable).
+
+## Version 1 · 4 Nov 2026
+
+- First version: a to-do list that plans your work around your calendar and deadlines.
+- Live countdowns on every deadline.
+- Calendar sync through the Paced Sync shortcut when Paced opens; all-day and duplicate events are left out.
+- A paused task keeps its timer card with Resume.
+- Accent colours and fonts in Settings; deleted tasks can be restored from Deleted.
+- Week strip on Today.

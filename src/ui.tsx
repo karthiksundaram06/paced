@@ -294,6 +294,7 @@ export function Sheet({
   saveLabel = 'Save',
   saveDisabled,
   dirty = false,
+  closeLabel = 'Cancel',
   children,
 }: {
   visible: boolean;
@@ -304,6 +305,7 @@ export function Sheet({
   saveDisabled?: boolean;
   /** Unsaved changes: swiping down asks before throwing them away. */
   dirty?: boolean;
+  closeLabel?: string;
   children: React.ReactNode;
 }) {
   const t = useTheme();
@@ -363,7 +365,7 @@ export function Sheet({
           {IS_WEB_UI && <View style={{ alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: t.faint, opacity: 0.5, marginTop: 6 }} />}
           <View style={[styles.sheetHeader, IS_WEB_UI && { paddingTop: 8 }, { width: '100%', maxWidth: 712, alignSelf: 'center' }]}>
             <Pressable onPress={onClose} hitSlop={10}>
-              <Text style={{ color: t.accent, fontSize: 17 }}>Cancel</Text>
+              <Text style={{ color: t.accent, fontSize: 17 }}>{closeLabel}</Text>
             </Pressable>
             <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>{title}</Text>
             {onSave ? (

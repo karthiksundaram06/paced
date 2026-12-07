@@ -4,6 +4,18 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 
 Every commit is authored and committed by Karthik Sundaram <kakarott2003@gmail.com>. Never commit as Claude, and never add "Co-Authored-By: Claude", "Claude-Session:" or other AI attribution lines to commit messages or pull requests.
 
+## Versions and patch notes
+
+Paced uses plain version numbers, one per week that has updates (Version 1, 2, 3, … no decimals). Everything published in the same week (Mon–Sun) goes into that week's version; the first update of a new week starts the next number.
+
+With every published update:
+
+1. Add a plain-language line to the current week's entry in `src/changelog.ts` (or start the next version if it's a new week).
+2. Regenerate `CHANGELOG.md`: `npx tsx scripts/changelog.ts` (a test fails if they differ).
+3. Tag the published main commit `v<N>`. Within the same week, move the tag to the newest commit (`git tag -f v<N>` and `git push -f origin v<N>`).
+
+Settings shows the version and these notes at the bottom.
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
