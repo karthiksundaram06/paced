@@ -12,7 +12,7 @@ import { addDays, loggedSecNow, MIN, startOfDay } from '../scheduler';
 import { IS_WEB, useStore } from '../store';
 import { useTheme } from '../theme';
 import type { Task } from '../types';
-import { Button, Card, Empty, Icon, Muted, Progress, SectionTitle, StatusPill } from '../ui';
+import { Button, Card, Empty, Icon, Muted, Progress, RollText, SectionTitle, StatusPill } from '../ui';
 
 type AgendaItem =
   | { kind: 'event'; start: number; end: number; title: string; color?: string }
@@ -296,15 +296,17 @@ export function TodayScreen({
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Card style={{ flex: 1, padding: 14 }}>
             <Muted style={{ fontSize: 12 }}>Planned today</Muted>
-            <Text style={{ color: t.text, fontSize: 20, fontWeight: '600' }}>{duration(plannedToday)}</Text>
+            <RollText lineHeight={26} style={{ color: t.text, fontSize: 20, fontWeight: '600' }}>{duration(plannedToday)}</RollText>
           </Card>
           <Card style={{ flex: 1, padding: 14 }}>
             <Muted style={{ fontSize: 12 }}>Work left</Muted>
-            <Text style={{ color: t.text, fontSize: 20, fontWeight: '600' }}>{duration(remainingTotal)}</Text>
+            <RollText lineHeight={26} style={{ color: t.text, fontSize: 20, fontWeight: '600' }}>{duration(remainingTotal)}</RollText>
           </Card>
           <Card style={{ flex: 1, padding: 14 }}>
             <Muted style={{ fontSize: 12 }}>At risk</Muted>
-            <Text style={{ color: atRisk.length ? t.danger : t.ok, fontSize: 20, fontWeight: '600' }}>{atRisk.length}</Text>
+            <RollText lineHeight={26} style={{ color: atRisk.length ? t.danger : t.ok, fontSize: 20, fontWeight: '600' }}>
+              {String(atRisk.length)}
+            </RollText>
           </Card>
         </View>
       )}

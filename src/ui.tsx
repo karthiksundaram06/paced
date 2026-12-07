@@ -102,6 +102,61 @@ export function pressStyle(pressed: boolean, reduce: boolean, dim = 0.9): ViewSt
   return { ...PRESS_TRANSITION, opacity: pressed ? dim : 1, transform: [{ scale: pressed ? 0.97 : 1 }] };
 }
 
+/**
+ * A short value (a stat number) that rolls when it changes: the old one slides up and fades,
+ * the new one comes in from below. Just swaps with Reduce Motion on.
+ */
+export function RollText({ children, style, lineHeight }: { children: string; style?: TextStyle; lineHeight: number }) {
+  const reduce = useReduceMotion();
+  const [prev, setPrev] = useState<string | null>(null);
+  const shown = useRef(children);
+  const anim = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (children === shown.current) return;
+    const old = shown.current;
+    shown.current = children;
+    if (reduce) {
+      anim.setValue(1);
+      setPrev(null);
+      return;
+    }
+    setPrev(old);
+    anim.setValue(0);
+    Animated.timing(anim, { toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE_DRIVER }).start(
+      ({ finished }) => finished && setPrev(null),
+    );
+  }, [children, reduce, anim]);
+  const h = lineHeight;
+  return (
+    <View style={{ height: h, overflow: 'hidden' }}>
+      <Animated.Text
+        numberOfLines={1}
+        style={[style, { lineHeight: h, opacity: anim, transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [h * 0.8, 0] }) }] }]}
+      >
+        {children}
+      </Animated.Text>
+      {prev !== null && (
+        <Animated.Text
+          numberOfLines={1}
+          style={[
+            style,
+            {
+              lineHeight: h,
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              opacity: anim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+              transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [0, -h * 0.8] }) }],
+            },
+          ]}
+        >
+          {prev}
+        </Animated.Text>
+      )}
+    </View>
+  );
+}
+
 /** Progress bar. Changes glide (a running timer, logged time) instead of jumping. */
 export function Progress({ value, color }: { value: number; color?: string }) {
   const t = useTheme();
