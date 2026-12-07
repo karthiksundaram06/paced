@@ -1,5 +1,5 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { duration, relative, stopwatch, when } from '../format';
 import { loggedSecNow } from '../scheduler';
 import { useStore } from '../store';
@@ -7,6 +7,7 @@ import { useTheme } from '../theme';
 import type { Task, TaskPlan } from '../types';
 import { Icon, Progress, pressStyle, RoundButton, StatusPill, useReduceMotion } from '../ui';
 import { CountdownPill } from './Countdown';
+import { TickCircle } from './TickCircle';
 
 /**
  * Task cards in the Tasks tab only speak up when something needs doing; the deadline itself is the
@@ -59,6 +60,29 @@ export function TaskRow({ task, onPress, showProject = false }: { task: Task; on
   const t = useTheme();
   const { plan, timer, now, projects, startTimer, stopTimer, setDone, settings } = useStore();
   const reduce = useReduceMotion();
+  // Ticking: the check draws itself, then the row tucks away before the task moves to Finished.
+  const [ticking, setTicking] = useState<boolean | null>(null);
+  const [height, setHeight] = useState(0);
+  const collapse = useRef(new Animated.Value(0)).current;
+  const tickTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(tickTimer.current), []);
+  useEffect(() => {
+    setTicking(null);
+    collapse.setValue(0);
+  }, [task.done, collapse]);
+  const toggleDone = () => {
+    if (ticking !== null) return;
+    const next = !task.done;
+    if (reduce || !height) {
+      setDone(task.id, next);
+      return;
+    }
+    setTicking(next);
+    tickTimer.current = setTimeout(() => {
+      Animated.timing(collapse, { toValue: 1, duration: 280, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => setDone(task.id, next));
+    }, 520);
+  };
+  const checked = ticking ?? task.done;
   const tp = plan.tasks[task.id];
   const running = timer?.taskId === task.id;
   const logged = loggedSecNow(task, timer, now);
@@ -69,69 +93,82 @@ export function TaskRow({ task, onPress, showProject = false }: { task: Task; on
   const over = logged / 60 > task.estimateMin;
 
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, { backgroundColor: running ? t.accent + '14' : t.card }, pressStyle(pressed, reduce)]}
+    <Animated.View
+      onLayout={(e) => ticking === null && setHeight(e.nativeEvent.layout.height)}
+      style={
+        ticking === null
+          ? undefined
+          : {
+              overflow: 'hidden',
+              opacity: collapse.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+              height: collapse.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }),
+            }
+      }
     >
-      <Pressable hitSlop={10} onPress={() => setDone(task.id, !task.done)} style={{ paddingTop: 1 }}>
-        <Icon name={task.done ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={task.done ? t.ok : t.faint} />
-      </Pressable>
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [styles.row, { backgroundColor: running ? t.accent + '14' : t.card }, pressStyle(pressed, reduce)]}
+      >
+        <Pressable hitSlop={10} onPress={toggleDone} accessibilityLabel={task.done ? 'Mark not done' : 'Mark done'} style={{ paddingTop: 1 }}>
+          <TickCircle checked={checked} size={26} color={t.ok} ring={t.faint} />
+        </Pressable>
 
-      <View style={{ flex: 1, gap: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          {task.priority === 1 && !task.done && <Icon name="flag" size={13} color={t.danger} />}
-          <Text
-            numberOfLines={2}
-            style={{
-              color: task.done ? t.faint : t.text,
-              fontSize: 16,
-              fontWeight: '600',
-              textDecorationLine: task.done ? 'line-through' : 'none',
-              flexShrink: 1,
-            }}
-          >
-            {task.title}
-          </Text>
-        </View>
+        <View style={{ flex: 1, gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {task.priority === 1 && !task.done && <Icon name="flag" size={13} color={t.danger} />}
+            <Text
+              numberOfLines={2}
+              style={{
+                color: task.done ? t.faint : t.text,
+                fontSize: 16,
+                fontWeight: '600',
+                textDecorationLine: task.done ? 'line-through' : 'none',
+                flexShrink: 1,
+              }}
+            >
+              {task.title}
+            </Text>
+          </View>
 
-        {!task.done && tp?.deadline !== undefined && <CountdownPill to={tp.deadline} />}
+          {!task.done && tp?.deadline !== undefined && <CountdownPill to={tp.deadline} />}
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {!task.done && tp && <StatusPill status={tp.status} />}
-          <Text style={{ color: over ? t.warn : t.sub, fontSize: 13, fontVariant: ['tabular-nums'] }}>
-            {running
-              ? `${stopwatch(logged, settings.showSeconds !== false)} / ${duration(task.estimateMin)}`
-              : task.done
-                ? `${duration(logged / 60)} tracked`
-                : `${duration(tp?.remainingMin ?? task.estimateMin)} left of ${duration(task.estimateMin)}`}
-          </Text>
-          {showProject && project && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: project.color }} />
-              <Text style={{ color: t.sub, fontSize: 13 }}>{project.name}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {!task.done && tp && <StatusPill status={tp.status} />}
+            <Text style={{ color: over ? t.warn : t.sub, fontSize: 13, fontVariant: ['tabular-nums'] }}>
+              {running
+                ? `${stopwatch(logged, settings.showSeconds !== false)} / ${duration(task.estimateMin)}`
+                : task.done
+                  ? `${duration(logged / 60)} tracked`
+                  : `${duration(tp?.remainingMin ?? task.estimateMin)} left of ${duration(task.estimateMin)}`}
+            </Text>
+            {showProject && project && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: project.color }} />
+                <Text style={{ color: t.sub, fontSize: 13 }}>{project.name}</Text>
+              </View>
+            )}
+          </View>
+
+          {!!issue && <Text style={{ color: issueColor, fontSize: 13, lineHeight: 18 }}>{issue}</Text>}
+          {!task.done && tp?.blocks[0] && !running && (
+            <Text style={{ color: t.faint, fontSize: 12 }}>
+              {tp.blocks[0].start - now < 60_000
+                ? 'Next block: now'
+                : `Next block ${when(tp.blocks[0].start, now)} (${relative(tp.blocks[0].start, now)})`}
+            </Text>
+          )}
+          {!task.done && (
+            <View style={{ marginTop: 4 }}>
+              <Progress value={progress} color={over ? t.warn : project?.color} />
             </View>
           )}
         </View>
 
-        {!!issue && <Text style={{ color: issueColor, fontSize: 13, lineHeight: 18 }}>{issue}</Text>}
-        {!task.done && tp?.blocks[0] && !running && (
-          <Text style={{ color: t.faint, fontSize: 12 }}>
-            {tp.blocks[0].start - now < 60_000
-              ? 'Next block: now'
-              : `Next block ${when(tp.blocks[0].start, now)} (${relative(tp.blocks[0].start, now)})`}
-          </Text>
-        )}
         {!task.done && (
-          <View style={{ marginTop: 4 }}>
-            <Progress value={progress} color={over ? t.warn : project?.color} />
-          </View>
+          <RoundButton icon={running ? 'pause' : 'play'} filled={running} onPress={() => (running ? stopTimer() : startTimer(task.id))} />
         )}
-      </View>
-
-      {!task.done && (
-        <RoundButton icon={running ? 'pause' : 'play'} filled={running} onPress={() => (running ? stopTimer() : startTimer(task.id))} />
-      )}
-    </Pressable>
+      </Pressable>
+    </Animated.View>
   );
 }
 
