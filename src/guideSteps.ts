@@ -31,7 +31,7 @@ export const GUIDE: GuideSection[] = [
       'Inside the Repeat: add "Get Dictionary Value": Value for key t in Repeat Item. Then add "Set Variable" and name it EvTitle.',
       'Still inside: "Get Dictionary Value" for key s in Repeat Item, then "Set Variable" EvStart.',
       'Still inside: "Get Dictionary Value" for key e in Repeat Item, then "Set Variable" EvEnd.',
-      'Still inside: add "Add New Event". Title: EvTitle. Start Date: EvStart. End Date: EvEnd. Calendar: Paced. Tap Show More → Alert: At time of event. (Paced times its events so that alert comes when you want: 15 min before each deadline, plus the early reminder you pick in Paced → Settings → Calendar.)',
+      'Still inside: add "Add New Event". Title: EvTitle. Start Date: EvStart. End Date: EvEnd. Calendar: Paced. Tap Show More → Alert: At time of event. (Paced times its events so that alert comes when you want: right at each deadline, plus the early reminder you pick in Paced → Settings → Calendar.)',
       'Leave the "Otherwise" part empty.',
     ],
   },

@@ -11,6 +11,7 @@ One version per week that had updates. The current version is shown at the botto
 - Today's numbers roll to their new value when they change.
 - Version number and these patch notes at the bottom of Settings.
 - Early reminder (Settings → Calendar): Calendar alerts you 30 min, 1 h, 2 h or 1 day before each deadline, on top of the alert at the deadline. Set the shortcut's alert to "At time of event" once.
+- Deadlines sit in Calendar at their own time, so the deadline alert comes right at the deadline (it used to come 15 minutes early).
 - Fix: when Safari won't open Shortcuts, sync no longer hangs on "Syncing…". Paced says what to do and keeps your changes marked as not yet synced.
 
 ## Version 4 · 23 Nov 2026

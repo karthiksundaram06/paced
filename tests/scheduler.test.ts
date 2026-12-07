@@ -189,7 +189,7 @@ test('blocks never overlap each other', () => {
 console.log(`\n${passed} tests passed`);
 
 /* ---------- Shortcut bridge (web calendar connection) ---------- */
-import { buildSyncEvents, leadLabel, looksAllDay, parseBusyText, parseIsoDate, parseShortcutReturn, shortcutDate, shortcutUrl } from '../src/shortcutBridge';
+import { buildSyncEvents, deadlineOfEvent, leadLabel, looksAllDay, parseBusyText, parseIsoDate, parseShortcutReturn, shortcutDate, shortcutUrl } from '../src/shortcutBridge';
 
 test('ISO dates from Shortcuts parse in every variant', () => {
   const expected = Date.UTC(2026, 10, 4, 12, 15); // 13:15 Amsterdam
@@ -221,7 +221,7 @@ test('sync payload has blocks and deadlines in Shortcuts date format', () => {
   const plan = buildPlan({ tasks: [t1], projects: [], busy: [], settings, timer: null, now });
   const ev = buildSyncEvents(plan, [t1], [], now);
   assert.deepEqual(ev[0], { t: '▶ Essay', s: '2026-11-04 10:05', e: '2026-11-04 11:05' });
-  assert.deepEqual(ev[1], { t: '⚑ Due: Essay', s: '2026-11-06 16:45', e: '2026-11-06 17:00' });
+  assert.deepEqual(ev[1], { t: '⚑ Due: Essay', s: '2026-11-06 17:00', e: '2026-11-06 17:10' });
   assert.equal(shortcutDate(at('2026-01-02T03:04:00')), '2026-01-02 03:04');
   const url = shortcutUrl(ev);
   assert.ok(url.startsWith('shortcuts://x-callback-url/run-shortcut?name=Paced%20Sync&input=text&text='));
@@ -308,13 +308,27 @@ test('early reminder: a ⏰ event before each deadline, never in the past, never
   assert.deepEqual(parsed!.deadlines, []);
 });
 
+test('deadline events: read back from both the new (starts at deadline) and old (15 min ending at it) layout', () => {
+  const text = [
+    'PACED-BUSY',
+    '2026-11-17T09:00:00Z|2026-11-17T09:10:00Z|⚑ Due: idl exam on 17th',
+    '2026-11-20T16:45:00Z|2026-11-20T17:00:00Z|⚑ Project due: Thesis',
+  ].join('\n');
+  assert.deepEqual(parseBusyText(text)!.deadlines, [
+    { title: 'idl exam on 17th', deadline: Date.parse('2026-11-17T09:00:00Z'), project: false },
+    { title: 'Thesis', deadline: Date.parse('2026-11-20T17:00:00Z'), project: true },
+  ]);
+  assert.equal(deadlineOfEvent(0, 10 * MIN), 0);
+  assert.equal(deadlineOfEvent(0, 15 * MIN), 15 * MIN);
+});
+
 test('Calendar gets only deadlines unless work blocks are switched on', () => {
   const sun = at('2026-11-15T08:34:00');
   const past = task({ title: 'snacs exam on 11th', deadline: at('2026-11-11T09:00:00') });
   const idl = task({ title: 'idl exam on 17th', deadline: at('2026-11-17T09:00:00') });
   const plan = buildPlan({ tasks: [past, idl], projects: [], busy: [], settings, timer: null, now: sun });
   const only = buildSyncEvents(plan, [past, idl], [], sun, false);
-  assert.deepEqual(only, [{ t: '⚑ Due: idl exam on 17th', s: '2026-11-17 08:45', e: '2026-11-17 09:00' }]);
+  assert.deepEqual(only, [{ t: '⚑ Due: idl exam on 17th', s: '2026-11-17 09:00', e: '2026-11-17 09:10' }]);
   const all = buildSyncEvents(plan, [past, idl], [], sun, true);
   assert.ok(all.some((e) => e.t === '▶ idl exam on 17th'));
   assert.ok(!all.some((e) => e.t.includes('snacs')));

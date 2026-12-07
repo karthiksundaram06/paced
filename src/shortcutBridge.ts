@@ -83,6 +83,16 @@ export interface SyncEvent {
   e: string;
 }
 
+/**
+ * Deadline events start at the deadline (so Calendar lists them at that time and an "At time of
+ * event" alert comes right then) and last 10 minutes. Paced used to write them as 15 minutes ending
+ * at the deadline; readers accept both.
+ */
+export const DEADLINE_EVENT_MIN = 10;
+export function deadlineOfEvent(start: number, end: number): number {
+  return end - start === 15 * MIN ? end : start;
+}
+
 /** "in 30 min", "in 1 h", "in 1 h 30 min", "tomorrow", "in 2 days" */
 export function leadLabel(min: number): string {
   if (min === 1440) return 'tomorrow';
@@ -94,7 +104,7 @@ export function leadLabel(min: number): string {
 
 /**
  * Early reminder: a 5-minute "⏰" event this long before a deadline. With the shortcut's alert set to
- * "At time of event", Calendar alerts you then (the deadline event alerts too, 15 min before it's due).
+ * "At time of event", Calendar alerts you then (and again at the deadline, from the deadline event).
  */
 function earlyEvent(label: string, deadline: number, earlyMin: number, now: number): SyncEvent | null {
   if (!(earlyMin > 0)) return null;
@@ -114,14 +124,14 @@ export function buildSyncEvents(plan: Plan, tasks: Task[], projects: Project[], 
   }
   for (const t of tasks) {
     if (!t.done && t.deadline && t.deadline > now) {
-      events.push({ t: `⚑ Due: ${t.title}`, s: shortcutDate(t.deadline - 15 * MIN), e: shortcutDate(t.deadline) });
+      events.push({ t: `⚑ Due: ${t.title}`, s: shortcutDate(t.deadline), e: shortcutDate(t.deadline + DEADLINE_EVENT_MIN * MIN) });
       const early = earlyEvent(`${t.title} is due`, t.deadline, earlyMin, now);
       if (early) events.push(early);
     }
   }
   for (const p of projects) {
     if (p.deadline && p.deadline > now && plan.projects[p.id]?.status !== 'done') {
-      events.push({ t: `⚑ Project due: ${p.name}`, s: shortcutDate(p.deadline - 15 * MIN), e: shortcutDate(p.deadline) });
+      events.push({ t: `⚑ Project due: ${p.name}`, s: shortcutDate(p.deadline), e: shortcutDate(p.deadline + DEADLINE_EVENT_MIN * MIN) });
       const early = earlyEvent(`Project ${p.name} is due`, p.deadline, earlyMin, now);
       if (early) events.push(early);
     }
@@ -211,7 +221,7 @@ export function parseBusyText(text: string): ParsedBusy | null {
     }
     const title = rest.join('|').trim() || 'Busy';
     const due = /^⚑\s*(Project due|Due):\s*(.+)$/.exec(title);
-    if (due) deadlines.push({ title: due[2].trim(), deadline: b, project: due[1] === 'Project due' });
+    if (due) deadlines.push({ title: due[2].trim(), deadline: deadlineOfEvent(a, b), project: due[1] === 'Project due' });
     if (/^(▶|⚑|⏰)\s/.test(title)) continue; // Paced's own events never count as busy
     busy.push({ start: a, end: b, title });
   }

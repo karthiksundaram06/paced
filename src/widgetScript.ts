@@ -2,7 +2,8 @@
  * Lock Screen / Home Screen countdown widget for the free Scriptable app (iPhone).
  *
  * Paced can't make widgets itself (Safari web apps can't), but Scriptable can, and it can read the
- * "Paced" calendar: every deadline is written there as "⚑ Due: <task>" ending at the deadline.
+ * "Paced" calendar: every deadline is written there as "⚑ Due: <task>" starting at the deadline
+ * (older versions: 15 minutes ending at it).
  * Copied from Settings → Lock Screen countdown. Plain ES2017, no backticks (this is a template string).
  */
 export const WIDGET_SCRIPT_NAME = 'Paced Deadlines';
@@ -36,7 +37,8 @@ async function loadDeadlines() {
   for (const ev of events) {
     const m = /^⚑\s*(Project due|Due):\s*(.+)$/.exec(ev.title || "");
     if (!m) continue;
-    const due = new Date(ev.endDate.getTime());
+    var len = ev.endDate.getTime() - ev.startDate.getTime();
+    const due = new Date(len === 15 * 60000 ? ev.endDate.getTime() : ev.startDate.getTime());
     if (due.getTime() <= now.getTime()) continue;
     const title = m[2].trim();
     const key = title + "|" + due.getTime();

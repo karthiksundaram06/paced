@@ -200,11 +200,11 @@ export async function syncPlanToCalendar(
     await Cal.createEventAsync(calendarId, {
       title: d.title,
       timeZone,
-      startDate: new Date(d.at - 15 * MIN),
-      endDate: new Date(d.at),
+      startDate: new Date(d.at),
+      endDate: new Date(d.at + 10 * MIN),
       notes: d.note,
-      // Offsets count from the event's start, 15 min before the deadline.
-      alarms: [{ relativeOffset: 0 }, ...(settings.earlyReminderMin > 15 ? [{ relativeOffset: -(settings.earlyReminderMin - 15) }] : [])],
+      // Offsets count from the event's start, which is the deadline.
+      alarms: [{ relativeOffset: 0 }, ...(settings.earlyReminderMin > 0 ? [{ relativeOffset: -settings.earlyReminderMin }] : [])],
       availability: Cal.Availability.FREE,
     });
     written++;

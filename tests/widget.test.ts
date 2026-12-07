@@ -139,6 +139,15 @@ const written: Ev[] = buildSyncEvents(plan, tasks, projects, now).map((e) => ({ 
     assert.equal(w.url, 'shortcuts://run-shortcut?name=Paced%20Sync');
   });
 
+  await test('the countdown points at the deadline, in the new and the old event layout', async () => {
+    const tm = tasks.find((x) => x.title.includes('Text Mining'))!;
+    const w = await run(written.filter((e) => e.title.includes('Text Mining')), 'accessoryRectangular');
+    assert.equal(dates(w)[0].date!.getTime(), Math.floor(tm.deadline! / MIN) * MIN); // Calendar times are whole minutes
+    const old: Ev[] = [{ title: '⚑ Due: ' + tm.title, startDate: new Date(tm.deadline! - 15 * MIN), endDate: new Date(tm.deadline!) }];
+    const w2 = await run(old, 'accessoryRectangular');
+    assert.equal(dates(w2)[0].date!.getTime(), tm.deadline);
+  });
+
   await test('far deadlines count down in days instead of a huge timer', async () => {
     const w = await run(written.filter((e) => !e.title.includes('Text Mining')), 'accessoryRectangular');
     assert.equal(texts(w)[0], '⚑ Thesis outline');
