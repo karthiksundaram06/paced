@@ -83,7 +83,27 @@ export interface SyncEvent {
   e: string;
 }
 
-export function buildSyncEvents(plan: Plan, tasks: Task[], projects: Project[], now: number, includeBlocks = true): SyncEvent[] {
+/** "in 30 min", "in 1 h", "in 1 h 30 min", "tomorrow", "in 2 days" */
+export function leadLabel(min: number): string {
+  if (min === 1440) return 'tomorrow';
+  if (min % 1440 === 0) return `in ${min / 1440} days`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return `in ${[h ? `${h} h` : '', m ? `${m} min` : ''].filter(Boolean).join(' ')}`;
+}
+
+/**
+ * Early reminder: a 5-minute "⏰" event this long before a deadline. With the shortcut's alert set to
+ * "At time of event", Calendar alerts you then (the deadline event alerts too, 15 min before it's due).
+ */
+function earlyEvent(label: string, deadline: number, earlyMin: number, now: number): SyncEvent | null {
+  if (!(earlyMin > 0)) return null;
+  const at = deadline - earlyMin * MIN;
+  if (at <= now) return null;
+  return { t: `⏰ ${label} ${leadLabel(earlyMin)}`, s: shortcutDate(at), e: shortcutDate(at + 5 * MIN) };
+}
+
+export function buildSyncEvents(plan: Plan, tasks: Task[], projects: Project[], now: number, includeBlocks = true, earlyMin = 0): SyncEvent[] {
   const until = now + SYNC_DAYS * 24 * 60 * MIN;
   const taskById = new Map(tasks.map((t) => [t.id, t]));
   const events: SyncEvent[] = [];
@@ -95,11 +115,15 @@ export function buildSyncEvents(plan: Plan, tasks: Task[], projects: Project[], 
   for (const t of tasks) {
     if (!t.done && t.deadline && t.deadline > now) {
       events.push({ t: `⚑ Due: ${t.title}`, s: shortcutDate(t.deadline - 15 * MIN), e: shortcutDate(t.deadline) });
+      const early = earlyEvent(`${t.title} is due`, t.deadline, earlyMin, now);
+      if (early) events.push(early);
     }
   }
   for (const p of projects) {
     if (p.deadline && p.deadline > now && plan.projects[p.id]?.status !== 'done') {
       events.push({ t: `⚑ Project due: ${p.name}`, s: shortcutDate(p.deadline - 15 * MIN), e: shortcutDate(p.deadline) });
+      const early = earlyEvent(`Project ${p.name} is due`, p.deadline, earlyMin, now);
+      if (early) events.push(early);
     }
   }
   return events;
@@ -188,7 +212,7 @@ export function parseBusyText(text: string): ParsedBusy | null {
     const title = rest.join('|').trim() || 'Busy';
     const due = /^⚑\s*(Project due|Due):\s*(.+)$/.exec(title);
     if (due) deadlines.push({ title: due[2].trim(), deadline: b, project: due[1] === 'Project due' });
-    if (/^(▶|⚑)\s/.test(title)) continue; // Paced's own events never count as busy
+    if (/^(▶|⚑|⏰)\s/.test(title)) continue; // Paced's own events never count as busy
     busy.push({ start: a, end: b, title });
   }
   busy.sort((x, y) => x.start - y.start);

@@ -51,6 +51,7 @@ export interface Settings {
   /** Also put the planned work blocks in Calendar (off: only each deadline, on its day). */
   calendarBlocks: boolean;
   alertMin: number; // alert before each work block
+  earlyReminderMin: number; // extra Calendar alert this long before each deadline (0 = off)
   appCalendarId?: string;
   shortcutReady?: boolean; // web: the Paced Sync shortcut has delivered events at least once
   autoWrite: boolean; // web: hand the plan to Shortcuts by itself when it changed (opens Shortcuts briefly). Off by default.
@@ -139,6 +140,7 @@ export const DEFAULT_SETTINGS: Settings = {
   writeToCalendar: true,
   calendarBlocks: false,
   alertMin: 5,
+  earlyReminderMin: 60,
   autoWrite: false,
   accent: 'indigo',
   font: 'system',

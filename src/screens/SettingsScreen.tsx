@@ -22,6 +22,9 @@ const FONTS: { key: 'system' | 'inter' | 'serif' | 'mono'; name: string; note: s
   { key: 'mono', name: 'Mono', note: 'Like Notion’s Mono', preview: "ui-monospace, 'SF Mono', Menlo, monospace" },
 ];
 
+const EARLY_REMINDERS = [0, 30, 60, 120, 1440];
+const earlyLabel = (v: number) => (v === 0 ? 'Off' : v === 1440 ? '1 day' : v >= 60 ? `${v / 60} h` : `${v} min`);
+
 export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
   const t = useTheme();
   const s = useStore();
@@ -152,6 +155,14 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
               <Switch value={settings.calendarBlocks} onValueChange={(v) => updateSettings({ calendarBlocks: v })} trackColor={{ true: t.accent }} />
             )}
             <Divider />
+            <View>
+              <Text style={{ color: t.text, fontSize: 16 }}>Early reminder</Text>
+              <Muted style={{ fontSize: 13, marginTop: 2 }}>
+                Calendar also alerts you this long before each deadline, besides the alert at the deadline itself.
+              </Muted>
+              {chips(EARLY_REMINDERS, settings.earlyReminderMin ?? 60, (v) => updateSettings({ earlyReminderMin: v }), earlyLabel)}
+            </View>
+            <Divider />
             {s.sync.backupSetup || s.sync.backupAt
               ? row(
                   'Sync automatically',
@@ -165,8 +176,8 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
                 )}
           </Card>
           <Muted style={{ fontSize: 12, paddingHorizontal: 4 }}>
-            Which calendars count as busy and how early you get alerts are set inside the "{SHORTCUT_NAME}" shortcut (Find Calendar Events
-            filters and the Add New Event alert).
+            Which calendars count as busy is set inside the "{SHORTCUT_NAME}" shortcut (Find Calendar Events filters). For the alerts,
+            set its Add New Event alert to "At time of event" once; when they come is set here.
           </Muted>
           <SectionTitle>Lock Screen countdown</SectionTitle>
           <WidgetCard />

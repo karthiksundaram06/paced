@@ -282,7 +282,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const doSync = useCallback(async (force: boolean) => {
     const { settings: s, permission: perm, plan: p, tasks: ts, projects: ps, sync: sy } = ref.current;
     if (IS_WEB || perm !== 'granted' || !s.writeToCalendar || syncingRef.current) return;
-    const sig = planSignature(p, ts) + ':' + s.alertMin + ':' + s.calendarBlocks;
+    const sig = planSignature(p, ts) + ':' + s.alertMin + ':' + s.calendarBlocks + ':' + s.earlyReminderMin;
     if (!force && sig === sy.lastSyncHash) return;
     syncingRef.current = true;
     setSyncing(true);
@@ -302,7 +302,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const startShortcutSync = useCallback((auto: boolean) => {
     const { plan: p, tasks: ts, allTasks: all, projects: ps, busy: b, settings: st, sync: sy, tombstones: tb, settingsAt: sa } = ref.current;
     const t = Date.now();
-    const events = buildSyncEvents(p, ts, ps, t, st.calendarBlocks);
+    const events = buildSyncEvents(p, ts, ps, t, st.calendarBlocks, st.earlyReminderMin);
     // A device with nothing in it that has never written (a new iPad, or Safari just cleared) only reads:
     // writing would clear the shared "Paced" calendar and replace the iCloud Drive backup with an empty one.
     const readOnly = events.length === 0 && all.length === 0 && ps.length === 0 && !(sy.lastWritten && sy.lastWritten > 0);

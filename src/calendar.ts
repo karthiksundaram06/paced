@@ -203,7 +203,8 @@ export async function syncPlanToCalendar(
       startDate: new Date(d.at - 15 * MIN),
       endDate: new Date(d.at),
       notes: d.note,
-      alarms: [{ relativeOffset: -24 * 60 }, { relativeOffset: -120 }],
+      // Offsets count from the event's start, 15 min before the deadline.
+      alarms: [{ relativeOffset: 0 }, ...(settings.earlyReminderMin > 15 ? [{ relativeOffset: -(settings.earlyReminderMin - 15) }] : [])],
       availability: Cal.Availability.FREE,
     });
     written++;
