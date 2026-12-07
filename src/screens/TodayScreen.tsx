@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { CalendarSyncCard } from '../components/CalendarSyncCard';
+import { SyncPill } from '../components/SyncPill';
 import { TodayMark } from '../components/TodayMark';
 import { WeekStrip } from '../components/WeekStrip';
 import { CountdownBig, CountdownText } from '../components/Countdown';
@@ -12,8 +13,6 @@ import { IS_WEB, useStore } from '../store';
 import { useTheme } from '../theme';
 import type { Task } from '../types';
 import { Button, Card, Empty, Icon, Muted, Progress, SectionTitle, StatusPill } from '../ui';
-
-const capitalize = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 type AgendaItem =
   | { kind: 'event'; start: number; end: number; title: string; color?: string }
@@ -112,30 +111,7 @@ export function TodayScreen({
       refreshing={s.refreshing}
       onPull={IS_WEB && permission === 'granted' ? s.syncNow : undefined}
       center={<TodayMark />}
-      right={
-        IS_WEB && permission === 'granted' ? (
-          <Pressable
-            onPress={s.syncNow}
-            accessibilityLabel={s.busyUpdatedAt ? `Synced ${relative(s.busyUpdatedAt, now)}. Sync calendar` : 'Sync calendar'}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-              backgroundColor: t.card,
-              borderRadius: 999,
-              paddingHorizontal: 10,
-              paddingVertical: 6,
-              marginBottom: 6,
-            }}
-          >
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: s.sync.pendingPaste ? t.warn : t.ok }} />
-            <Text style={{ color: t.sub, fontSize: 12 }}>
-              {s.sync.pendingPaste ? 'Syncing…' : s.busyUpdatedAt ? capitalize(relative(s.busyUpdatedAt, now)) : 'Sync'}
-            </Text>
-            <Icon name="refresh" size={15} color={t.accent} />
-          </Pressable>
-        ) : undefined
-      }
+      right={IS_WEB && permission === 'granted' ? <SyncPill /> : undefined}
     >
       <WeekStrip selected={selectedDay} onSelect={setSelectedDay} />
       {IS_WEB && (permission !== 'granted' || (s.notice && !s.notice.ok)) && <CalendarSyncCard compact onOpenGuide={onOpenGuide} />}
