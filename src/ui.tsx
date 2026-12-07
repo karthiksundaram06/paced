@@ -237,6 +237,65 @@ export function SwapIcon({ name, size, color, style }: { name: IconName; size: n
   );
 }
 
+/**
+ * A bar that floats at the bottom of a screen (above the tab bar): slides up when shown and slips
+ * away when hidden, keeping its last content while it leaves. Put it after the Screen in a flex:1 View.
+ */
+export function FloatingBar({ children }: { children: React.ReactNode | null }) {
+  const t = useTheme();
+  const reduce = useReduceMotion();
+  const visible = children !== null && children !== undefined && children !== false;
+  const last = useRef<React.ReactNode>(children);
+  if (visible) last.current = children;
+  const [mounted, setMounted] = useState(visible);
+  const anim = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  useEffect(() => {
+    if (visible) setMounted(true);
+    const a = Animated.timing(anim, {
+      toValue: visible ? 1 : 0,
+      duration: reduce ? 0 : visible ? 320 : 240,
+      easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.quad),
+      useNativeDriver: NATIVE_DRIVER,
+    });
+    a.start(({ finished }) => finished && !visible && setMounted(false));
+    return () => a.stop();
+  }, [visible, reduce, anim]);
+  if (!mounted) return null;
+  return (
+    <Animated.View
+      pointerEvents={visible ? 'box-none' : 'none'}
+      style={{
+        position: 'absolute',
+        left: 16,
+        right: 16,
+        bottom: 14,
+        alignItems: 'center',
+        opacity: anim,
+        transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [70, 0] }) }],
+      }}
+    >
+      <View
+        style={{
+          width: '100%',
+          maxWidth: 648,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          paddingVertical: 12,
+          paddingHorizontal: 14,
+          borderRadius: 14,
+          backgroundColor: t.card,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: t.border,
+          boxShadow: t.dark ? '0 6px 20px rgba(0,0,0,0.45)' : '0 6px 20px rgba(0,0,0,0.12)',
+        }}
+      >
+        {last.current}
+      </View>
+    </Animated.View>
+  );
+}
+
 export function Button({
   title,
   onPress,
