@@ -182,6 +182,61 @@ export function Progress({ value, color }: { value: number; color?: string }) {
   );
 }
 
+/**
+ * An icon that turns into the next one when it changes (play ⇄ pause): the old one spins away
+ * and shrinks while the new one turns in. Just swaps with Reduce Motion on.
+ */
+export function SwapIcon({ name, size, color, style }: { name: IconName; size: number; color: string; style?: ViewStyle }) {
+  const reduce = useReduceMotion();
+  const [prev, setPrev] = useState<IconName | null>(null);
+  const shown = useRef(name);
+  const anim = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (name === shown.current) return;
+    const old = shown.current;
+    shown.current = name;
+    if (reduce) {
+      setPrev(null);
+      anim.setValue(1);
+      return;
+    }
+    setPrev(old);
+    anim.setValue(0);
+    Animated.timing(anim, { toValue: 1, duration: 220, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE_DRIVER }).start(
+      ({ finished }) => finished && setPrev(null),
+    );
+  }, [name, reduce, anim]);
+  return (
+    <View style={[{ width: size, height: size }, style]}>
+      {prev && (
+        <Animated.View
+          style={{
+            position: 'absolute',
+            opacity: anim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+            transform: [
+              { scale: anim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.4] }) },
+              { rotate: anim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] }) },
+            ],
+          }}
+        >
+          <Ionicons name={prev} size={size} color={color} />
+        </Animated.View>
+      )}
+      <Animated.View
+        style={{
+          opacity: anim,
+          transform: [
+            { scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) },
+            { rotate: anim.interpolate({ inputRange: [0, 1], outputRange: ['-90deg', '0deg'] }) },
+          ],
+        }}
+      >
+        <Ionicons name={name} size={size} color={color} />
+      </Animated.View>
+    </View>
+  );
+}
+
 export function Button({
   title,
   onPress,
@@ -213,7 +268,7 @@ export function Button({
         style,
       ]}
     >
-      {icon && <Ionicons name={icon} size={18} color={fg} style={{ marginRight: 6 }} />}
+      {icon && <SwapIcon name={icon} size={18} color={fg} style={{ marginRight: 6 }} />}
       <Text style={{ color: fg, fontWeight: '700', fontSize: 16 }}>{title}</Text>
     </Pressable>
   );
@@ -251,7 +306,7 @@ export function RoundButton({
         pressStyle(pressed, reduce, 0.8),
       ]}
     >
-      <Ionicons name={icon} size={size * 0.48} color={filled ? t.accentText : c} />
+      <SwapIcon name={icon} size={Math.round(size * 0.48)} color={filled ? t.accentText : c} />
     </Pressable>
   );
 }
