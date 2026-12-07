@@ -9,6 +9,10 @@ One version per week that had updates. The current version is shown at the botto
 - Progress bars glide instead of jumping.
 - Buttons and cards shrink a touch while you press them.
 - Today's numbers roll to their new value when they change.
+- Ticking a task draws the check, then the task tucks away.
+- The week strip circle slides to the day you tap.
+- Play turns into pause (and back) with a quick turn.
+- The "Deleted · Undo" bar slides up from the bottom and slips away.
 - Version number and these patch notes at the bottom of Settings.
 - Early reminder (Settings → Calendar): Calendar alerts you 30 min, 1 h, 2 h or 1 day before each deadline, on top of the alert at the deadline. Set the shortcut's alert to "At time of event" once.
 - Deadlines sit in Calendar at their own time, so the deadline alert comes right at the deadline (it used to come 15 minutes early).
