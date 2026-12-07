@@ -1,11 +1,12 @@
-import React, { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, Text, View } from 'react-native';
 import { addDays, freeIntervals, MIN, startOfDay } from '../scheduler';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
-import { Icon } from '../ui';
+import { Icon, NATIVE_DRIVER, useReduceMotion } from '../ui';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const DOT = 30;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function mondayOf(dayStart: number): number {
@@ -46,6 +47,35 @@ export function WeekStrip({ selected, onSelect }: { selected: number; onSelect: 
     });
   }, [monday, plan, busy, settings, tasks, projects, now]);
 
+  // One circle for the selected day that slides to the day you tap.
+  const reduce = useReduceMotion();
+  const selIndex = days.findIndex((d) => d.day === selected);
+  const [rowWidth, setRowWidth] = useState(0);
+  const [dotTop, setDotTop] = useState(0);
+  const [arrived, setArrived] = useState(selIndex); // which number is on the circle (turns light when it gets there)
+  const dotX = useRef(new Animated.Value(0)).current;
+  const dotShown = useRef(false);
+  const xFor = (i: number) => (rowWidth / 7) * i + (rowWidth / 7 - DOT) / 2;
+  useEffect(() => {
+    if (!rowWidth) return;
+    if (selIndex < 0) {
+      dotShown.current = false;
+      setArrived(-1);
+      return;
+    }
+    if (!dotShown.current || reduce) {
+      dotX.setValue(xFor(selIndex));
+      dotShown.current = true;
+      setArrived(selIndex);
+      return;
+    }
+    const a = Animated.timing(dotX, { toValue: xFor(selIndex), duration: 320, easing: Easing.bezier(0.3, 0.8, 0.3, 1), useNativeDriver: NATIVE_DRIVER });
+    a.start();
+    const h = setTimeout(() => setArrived(selIndex), 150);
+    return () => clearTimeout(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selIndex, rowWidth, reduce]);
+
   const loadColor = (d: DayLoad) => {
     if (d.plannedMin <= 0) return t.border;
     const ratio = d.freeMin > 0 ? d.plannedMin / d.freeMin : 1;
@@ -82,10 +112,17 @@ export function WeekStrip({ selected, onSelect }: { selected: number; onSelect: 
         </Pressable>
       </View>
 
-      <View style={{ flexDirection: 'row' }}>
+      <View style={{ flexDirection: 'row' }} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
+        {selIndex >= 0 && rowWidth > 0 && (
+          <Animated.View
+            pointerEvents="none"
+            style={{ position: 'absolute', left: 0, top: dotTop, width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: t.accent, transform: [{ translateX: dotX }] }}
+          />
+        )}
         {days.map((d, i) => {
           const isToday = d.day === today;
           const isSelected = d.day === selected;
+          const onDot = isSelected && arrived === i;
           const past = d.day < today;
           return (
             <Pressable
@@ -96,18 +133,18 @@ export function WeekStrip({ selected, onSelect }: { selected: number; onSelect: 
             >
               <Text style={{ color: t.faint, fontSize: 11, fontWeight: '600' }}>{LETTERS[i]}</Text>
               <View
+                onLayout={i === 0 ? (e) => setDotTop(e.nativeEvent.layout.y) : undefined}
                 style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: 15,
+                  width: DOT,
+                  height: DOT,
+                  borderRadius: DOT / 2,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: isSelected ? t.accent : 'transparent',
                   borderWidth: isToday && !isSelected ? 1.5 : 0,
                   borderColor: t.accent,
                 }}
               >
-                <Text style={{ color: isSelected ? t.accentText : isToday ? t.accent : t.text, fontSize: 15, fontWeight: isSelected || isToday ? '800' : '500' }}>
+                <Text style={{ color: onDot ? t.accentText : isToday ? t.accent : t.text, fontSize: 15, fontWeight: isSelected || isToday ? '800' : '500' }}>
                   {new Date(d.day).getDate()}
                 </Text>
               </View>
