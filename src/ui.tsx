@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { attachDragDown, domNode } from './dragDown';
 import { statusInfo, useTheme } from './theme';
@@ -53,12 +53,66 @@ export function StatusPill({ status, compact }: { status: RiskStatus; compact?: 
   );
 }
 
+// Reduce Motion (iPhone Settings → Accessibility → Motion). One shared listener for the whole app.
+let reduceMotionNow = false;
+let reduceMotionInit = false;
+const reduceMotionSubs = new Set<(r: boolean) => void>();
+function initReduceMotion() {
+  if (reduceMotionInit) return;
+  reduceMotionInit = true;
+  const set = (r: boolean) => {
+    reduceMotionNow = r;
+    reduceMotionSubs.forEach((f) => f(r));
+  };
+  if (IS_WEB_UI) {
+    const mq = typeof window !== 'undefined' ? window.matchMedia?.('(prefers-reduced-motion: reduce)') : undefined;
+    if (!mq) return;
+    set(mq.matches);
+    mq.addEventListener?.('change', (e) => set(e.matches));
+  } else {
+    AccessibilityInfo.isReduceMotionEnabled().then(set).catch(() => {});
+    AccessibilityInfo.addEventListener('reduceMotionChanged', set);
+  }
+}
+
+/** True when the person asked the system for less motion: skip decorative animation. */
+export function useReduceMotion(): boolean {
+  initReduceMotion();
+  const [reduce, setReduce] = useState(reduceMotionNow);
+  useEffect(() => {
+    reduceMotionSubs.add(setReduce);
+    setReduce(reduceMotionNow);
+    return () => {
+      reduceMotionSubs.delete(setReduce);
+    };
+  }, []);
+  return reduce;
+}
+
+/** Animated's native driver doesn't exist on web. */
+export const NATIVE_DRIVER = !IS_WEB_UI;
+
+/** Progress bar. Changes glide (a running timer, logged time) instead of jumping. */
 export function Progress({ value, color }: { value: number; color?: string }) {
   const t = useTheme();
-  const v = Math.max(0, Math.min(1, value));
+  const v = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
+  const reduce = useReduceMotion();
+  const anim = useRef(new Animated.Value(v)).current;
+  useEffect(() => {
+    if (reduce) {
+      anim.stopAnimation();
+      anim.setValue(v);
+      return;
+    }
+    // width can't use the native driver
+    const a = Animated.timing(anim, { toValue: v, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+    a.start();
+    return () => a.stop();
+  }, [v, reduce, anim]);
+  const width = anim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
   return (
     <View style={{ height: 6, borderRadius: 3, backgroundColor: t.border, overflow: 'hidden' }}>
-      <View style={{ width: `${v * 100}%`, height: '100%', backgroundColor: color ?? t.accent, borderRadius: 3 }} />
+      <Animated.View style={{ width, height: '100%', backgroundColor: color ?? t.accent, borderRadius: 3 }} />
     </View>
   );
 }
