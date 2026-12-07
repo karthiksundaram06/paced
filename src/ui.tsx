@@ -53,16 +53,36 @@ export function StatusPill({ status, compact }: { status: RiskStatus; compact?: 
   );
 }
 
-// Reduce Motion (iPhone Settings → Accessibility → Motion). One shared listener for the whole app.
+// Reduce Motion (iPhone Settings → Accessibility → Motion), combined with Paced's own
+// Settings → Appearance → Animations (follow the device, always on, or off). One shared listener.
+export type MotionPref = 'follow' | 'always' | 'off';
+let systemReduce = false;
+let motionPref: MotionPref = 'follow';
 let reduceMotionNow = false;
 let reduceMotionInit = false;
 const reduceMotionSubs = new Set<(r: boolean) => void>();
+function publish() {
+  const r = motionPref === 'always' ? false : motionPref === 'off' ? true : systemReduce;
+  if (r === reduceMotionNow) return;
+  reduceMotionNow = r;
+  reduceMotionSubs.forEach((f) => f(r));
+}
+/** Called by the store whenever the Animations setting changes. */
+export function setMotionPref(pref: MotionPref | undefined) {
+  motionPref = pref ?? 'follow';
+  publish();
+}
+/** Right now, should decorative animation be skipped? (for code outside React's render) */
+export function motionReduced(): boolean {
+  initReduceMotion();
+  return reduceMotionNow;
+}
 function initReduceMotion() {
   if (reduceMotionInit) return;
   reduceMotionInit = true;
   const set = (r: boolean) => {
-    reduceMotionNow = r;
-    reduceMotionSubs.forEach((f) => f(r));
+    systemReduce = r;
+    publish();
   };
   if (IS_WEB_UI) {
     const mq = typeof window !== 'undefined' ? window.matchMedia?.('(prefers-reduced-motion: reduce)') : undefined;
@@ -75,7 +95,7 @@ function initReduceMotion() {
   }
 }
 
-/** True when the person asked the system for less motion: skip decorative animation. */
+/** True when decorative animation should be skipped (system Reduce Motion, unless Paced's Animations setting says otherwise). */
 export function useReduceMotion(): boolean {
   initReduceMotion();
   const [reduce, setReduce] = useState(reduceMotionNow);

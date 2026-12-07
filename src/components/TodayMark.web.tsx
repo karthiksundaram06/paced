@@ -1,11 +1,13 @@
 import React, { memo, useEffect, useRef } from 'react';
 import { useTheme } from '../theme';
+import { motionReduced } from '../ui';
 
 /**
  * Small line icon in the Today header. It plays on its own, never on touch:
  * every few seconds it does one short animation and settles back to the hourglass
  * (hourglass flip → bulb → tick → clock → laptop, then again).
- * Stays still with Reduce Motion on, and does nothing while the page is hidden.
+ * Stays still when animations are off (Reduce Motion, unless Settings → Animations is Always on),
+ * and does nothing while the page is hidden.
  *
  * The movement inside each icon is driven frame by frame from JavaScript (SVG attributes),
  * not CSS animations: Safari doesn't reliably run CSS animations on elements inside an SVG.
@@ -21,7 +23,6 @@ const CSS = `
 .pm-mark svg{position:absolute;left:0;top:0;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.8);transition:opacity .45s ease,transform .55s cubic-bezier(.25,.8,.25,1)}
 .pm-mark svg.pm-on{opacity:1;transform:scale(1)}
 .pm-mark .pm-sd{fill:currentColor;stroke:none}
-@media (prefers-reduced-motion:reduce){.pm-mark svg{transition:none}}
 `;
 
 function ensureStyle() {
@@ -135,7 +136,6 @@ export const TodayMark = memo(function TodayMark({ size = 34 }: { size?: number 
     ensureStyle();
     const el = root.current;
     if (!el) return;
-    const reduce = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     const views = Array.from(el.children).filter((c): c is SVGSVGElement => c.tagName.toLowerCase() === 'svg');
     if (views.length !== ANIMS.length) return;
     resetAll(el);
@@ -168,7 +168,7 @@ export const TodayMark = memo(function TodayMark({ size = 34 }: { size?: number 
     let n = 0;
     const step = () => {
       later(step, GAP);
-      if (reduce?.matches || document.hidden) return;
+      if (motionReduced() || document.hidden) return;
       const k = n++ % ANIMS.length;
       cancelAnimationFrame(raf);
       resetAll(el);

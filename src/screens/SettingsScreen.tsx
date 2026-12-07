@@ -22,6 +22,11 @@ const FONTS: { key: 'system' | 'inter' | 'serif' | 'mono'; name: string; note: s
   { key: 'mono', name: 'Mono', note: 'Like Notion’s Mono', preview: "ui-monospace, 'SF Mono', Menlo, monospace" },
 ];
 
+const MOTION: { key: 'follow' | 'always' | 'off'; label: string }[] = [
+  { key: 'follow', label: 'Follow device' },
+  { key: 'always', label: 'Always on' },
+  { key: 'off', label: 'Off' },
+];
 const EARLY_REMINDERS = [0, 30, 60, 120, 1440];
 const earlyLabel = (v: number) => (v === 0 ? 'Off' : v === 1440 ? '1 day' : v >= 60 ? `${v / 60} h` : `${v} min`);
 
@@ -142,6 +147,18 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
           'Countdowns and timers tick every second. Off: they show minutes only (2d 04h 12m).',
           <Switch value={settings.showSeconds !== false} onValueChange={(v) => updateSettings({ showSeconds: v })} trackColor={{ true: t.accent }} />
         )}
+        <Divider />
+        <View>
+          <Text style={{ color: t.text, fontSize: 16 }}>Animations</Text>
+          <Muted style={{ fontSize: 13, marginTop: 2 }}>
+            Follow device: still when Reduce Motion is on (Settings → Accessibility → Motion). Always on: Paced animates anyway. Off: nothing moves.
+          </Muted>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+            {MOTION.map((m) => (
+              <Chip key={m.key} label={m.label} selected={(settings.motion ?? 'follow') === m.key} onPress={() => updateSettings({ motion: m.key })} />
+            ))}
+          </View>
+        </View>
       </Card>
 
       <SectionTitle>Calendar</SectionTitle>

@@ -1,7 +1,8 @@
 import React, { useLayoutEffect, useRef } from 'react';
+import { motionReduced } from '../ui';
 
 /**
- * Task checkbox: ticking fills the circle and the check draws itself. Still with Reduce Motion on.
+ * Task checkbox: ticking fills the circle and the check draws itself. Still when animations are off.
  * Driven frame by frame from JavaScript (SVG attributes): Safari doesn't reliably animate
  * elements inside an SVG with CSS.
  */
@@ -22,7 +23,7 @@ export function TickCircle({ checked, size = 26, color, ring }: { checked: boole
       c.setAttribute('stroke', fill > 0 ? color : ring);
       k.setAttribute('stroke-dashoffset', String(16 * (1 - draw)));
     };
-    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = motionReduced();
     if (first.current || !checked || reduce) {
       first.current = false;
       paint(checked ? 1 : 0, checked ? 1 : 0);

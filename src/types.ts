@@ -57,6 +57,7 @@ export interface Settings {
   autoWrite: boolean; // web: hand the plan to Shortcuts by itself when it changed (opens Shortcuts briefly). Off by default.
   accent: string; // colour key from ACCENTS in theme.ts
   font: 'system' | 'inter' | 'serif' | 'mono'; // web: app-wide text font
+  motion: 'follow' | 'always' | 'off'; // animations: follow the device's Reduce Motion, always on, or off
 }
 
 export interface SyncState {
@@ -144,4 +145,5 @@ export const DEFAULT_SETTINGS: Settings = {
   autoWrite: false,
   accent: 'indigo',
   font: 'system',
+  motion: 'follow',
 };

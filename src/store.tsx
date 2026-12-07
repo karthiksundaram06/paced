@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import * as CalendarApi from './calendar';
+import { setMotionPref } from './ui';
 import { buildPlan, loggedSecNow, planSignature } from './scheduler';
 import { busyKey, buildSyncEvents, dedupeBusy, looksAllDay, parseBusyText, parseShortcutReturn, shortcutUrl } from './shortcutBridge';
 import {
@@ -523,6 +524,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('hashchange', onHash);
   }, [loaded]);
 
+  // Settings → Appearance → Animations decides, together with the device's Reduce Motion, whether things move.
+  useEffect(() => setMotionPref(settings.motion), [settings.motion]);
+
   // A hand-off nobody came back from (shortcut abandoned, or an old one from before this fix) stops
   // showing as "Syncing…" after a few minutes.
   useEffect(() => {
@@ -725,7 +729,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setTimeout(() => refreshBusy(), 50);
     }
     // Colour and sync preferences don't change the plan, so they don't need a calendar update.
-    const cosmetic = ['accent', 'autoWrite', 'autoSync', 'font', 'showSeconds'];
+    const cosmetic = ['accent', 'autoWrite', 'autoSync', 'font', 'showSeconds', 'motion'];
     if (Object.keys(patch).some((k) => !cosmetic.includes(k))) bump();
   };
 

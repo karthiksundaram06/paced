@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
       'Early reminder (Settings → Calendar): Calendar alerts you 30 min, 1 h, 2 h or 1 day before each deadline, on top of the alert at the deadline. Set the shortcut\'s alert to "At time of event" once.',
       'Deadlines sit in Calendar at their own time, so the deadline alert comes right at the deadline (it used to come 15 minutes early).',
       'Fix: the header icon and the task tick now animate in Safari on iPad (and iPhone) too.',
+      'Settings → Appearance → Animations: follow the device (still with Reduce Motion), always on, or off.',
       'Fix: when Safari won\'t open Shortcuts, sync no longer hangs on "Syncing…". Paced says what to do and keeps your changes marked as not yet synced.',
     ],
   },
