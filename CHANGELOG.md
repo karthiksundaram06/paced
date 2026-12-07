@@ -1,6 +1,6 @@
 # Patch notes
 
-One version per week that had updates. Each version is tagged in git (`v1`, `v2`, …) and shown at the bottom of Settings in Paced.
+One version per week that had updates. The current version is shown at the bottom of Settings in Paced.
 
 ## Version 5 · 7 Dec 2026
 

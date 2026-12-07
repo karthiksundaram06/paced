@@ -12,7 +12,8 @@ With every published update:
 
 1. Add a plain-language line to the current week's entry in `src/changelog.ts` (or start the next version if it's a new week).
 2. Regenerate `CHANGELOG.md`: `npx tsx scripts/changelog.ts` (a test fails if they differ).
-3. Tag the published main commit `v<N>`. Within the same week, move the tag to the newest commit (`git tag -f v<N>` and `git push -f origin v<N>`).
+
+No git tags: the version lives in `src/changelog.ts`, `CHANGELOG.md` and Settings.
 
 Settings shows the version and these notes at the bottom.
 
