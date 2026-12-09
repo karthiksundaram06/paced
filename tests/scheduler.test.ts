@@ -213,7 +213,7 @@ test('busy text from the shortcut is parsed, own events and junk skipped', () =>
   assert.equal(r.busy[0].title, 'Advanced Data Mining | lecture');
   assert.equal(r.skipped, 1);
   assert.equal(parseBusyText('hello'), null);
-  assert.deepEqual(parseBusyText('PACED-BUSY\n'), { busy: [], skipped: 0, duplicates: 0, deadlines: [] });
+  assert.deepEqual(parseBusyText('PACED-BUSY\n'), { busy: [], skipped: 0, duplicates: 0, deadlines: [], ownCopies: 0 });
 });
 
 test('sync payload has blocks and deadlines in Shortcuts date format', () => {
@@ -320,6 +320,23 @@ test('deadline events: read back from both the new (starts at deadline) and old 
   ]);
   assert.equal(deadlineOfEvent(0, 10 * MIN), 0);
   assert.equal(deadlineOfEvent(0, 15 * MIN), 15 * MIN);
+});
+
+test('extra copies of Paced events are counted, and deadlines read back once', () => {
+  const text = [
+    'PACED-BUSY',
+    '2026-12-10T09:00:00Z|2026-12-10T09:10:00Z|⚑ Due: snacs exam on 11th',
+    '2026-12-10T09:00:00Z|2026-12-10T09:10:00Z|⚑ Due: snacs exam on 11th',
+    '2026-12-10T08:00:00Z|2026-12-10T08:05:00Z|⏰ snacs exam on 11th is due in 1 h',
+    '2026-12-10T08:00:00Z|2026-12-10T08:05:00Z|⏰ snacs exam on 11th is due in 1 h',
+    '2026-12-10T08:00:00Z|2026-12-10T08:05:00Z|⏰ snacs exam on 11th is due in 1 h',
+    '2026-12-10T12:00:00Z|2026-12-10T13:00:00Z|Lecture',
+  ].join('\n');
+  const p = parseBusyText(text)!;
+  assert.equal(p.ownCopies, 3);
+  assert.equal(p.deadlines.length, 1);
+  assert.equal(p.busy.length, 1);
+  assert.equal(parseBusyText('PACED-BUSY\n2026-12-10T09:00:00Z|2026-12-10T09:10:00Z|⚑ Due: x\n')!.ownCopies, 0);
 });
 
 test('Calendar gets only deadlines unless work blocks are switched on', () => {

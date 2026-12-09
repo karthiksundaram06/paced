@@ -199,6 +199,11 @@ export interface ParsedBusy {
   duplicates: number;
   /** "⚑ Due" events from the Paced calendar (only if the shortcut reads that calendar too). */
   deadlines: { title: string; deadline: number; project: boolean }[];
+  /**
+   * Extra copies of Paced's own ▶ ⚑ ⏰ events (same title and time more than once). Each sync clears
+   * the Paced calendar and writes one set, so copies mean a shortcut is adding them somewhere else.
+   */
+  ownCopies: number;
 }
 
 /** Returns null when the text isn't from the Paced Sync shortcut at all. */
@@ -209,6 +214,8 @@ export function parseBusyText(text: string): ParsedBusy | null {
   const busy: BusyInterval[] = [];
   const deadlines: ParsedBusy['deadlines'] = [];
   let skipped = 0;
+  const own = new Set<string>();
+  let ownLines = 0;
   for (const raw of lines.slice(start + 1)) {
     const line = raw.trim();
     if (!line) continue;
@@ -220,12 +227,19 @@ export function parseBusyText(text: string): ParsedBusy | null {
       continue;
     }
     const title = rest.join('|').trim() || 'Busy';
-    const due = /^⚑\s*(Project due|Due):\s*(.+)$/.exec(title);
-    if (due) deadlines.push({ title: due[2].trim(), deadline: deadlineOfEvent(a, b), project: due[1] === 'Project due' });
-    if (/^(▶|⚑|⏰)\s/.test(title)) continue; // Paced's own events never count as busy
+    if (/^(▶|⚑|⏰)\s/.test(title)) {
+      // Paced's own events never count as busy
+      ownLines++;
+      const key = `${a}|${b}|${title}`;
+      if (own.has(key)) continue; // an extra copy
+      own.add(key);
+      const due = /^⚑\s*(Project due|Due):\s*(.+)$/.exec(title);
+      if (due) deadlines.push({ title: due[2].trim(), deadline: deadlineOfEvent(a, b), project: due[1] === 'Project due' });
+      continue;
+    }
     busy.push({ start: a, end: b, title });
   }
   busy.sort((x, y) => x.start - y.start);
   const unique = dedupeBusy(busy);
-  return { busy: unique, skipped, duplicates: busy.length - unique.length, deadlines };
+  return { busy: unique, skipped, duplicates: busy.length - unique.length, deadlines, ownCopies: ownLines - own.size };
 }

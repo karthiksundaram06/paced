@@ -143,7 +143,8 @@ test("the Paced calendar's deadlines are read, never counted as busy, and can re
   ].join('\n');
   const p = parseBusyText(text)!;
   assert.deepEqual(p.busy.map((b) => b.title), ['Lecture']);
-  assert.equal(p.deadlines.length, 3);
+  assert.equal(p.deadlines.length, 2); // the second copy is counted as an extra copy, not read twice
+  assert.equal(p.ownCopies, 1);
   let n = 0;
   const r = tasksFromDeadlines(p.deadlines, T0, () => `id${++n}`);
   assert.deepEqual(r.tasks.map((x) => [x.title, x.estimateMin, new Date(x.deadline!).toISOString()]), [

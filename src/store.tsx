@@ -95,7 +95,7 @@ export interface Store {
   dismissRestore: () => void;
 
   /** Web: load events copied by the Paced Sync shortcut. Returns a message for the user. */
-  importBusyText: (text: string) => { ok: boolean; message: string };
+  importBusyText: (text: string) => { ok: boolean; message: string; warning?: string };
   pasteCalendar: () => Promise<{ ok: boolean; message: string }>;
   exportData: () => string;
   importData: (json: string) => { ok: boolean; message: string };
@@ -249,7 +249,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // Messages fade after a few seconds.
   useEffect(() => {
     if (!notice || notice.text.startsWith('Updating')) return;
-    const h = setTimeout(() => setNotice(null), 8000);
+    const h = setTimeout(() => setNotice(null), notice.ok ? 8000 : 20000); // problems stay up longer
     return () => clearTimeout(h);
   }, [notice]);
 
@@ -458,7 +458,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       (allDay ? ` · ${allDay} all-day ignored` : '') +
       (parsed.duplicates ? ` · ${parsed.duplicates} duplicates merged` : '') +
       (backup.added ? ` · ${backup.added} task${backup.added === 1 ? '' : 's'} from iCloud Drive` : '');
-    return { ok: true, message: `Loaded ${parsed.busy.length} calendar event${parsed.busy.length === 1 ? '' : 's'}${extra}.` };
+    const n = parsed.ownCopies;
+    const warning = n
+      ? `Calendar has ${n} extra ${n === 1 ? 'copy' : 'copies'} of Paced's events, outside the Paced calendar. Delete them; if they come back after syncing on this device, its Paced Sync is adding events to another calendar.`
+      : undefined;
+    return { ok: true, message: `Loaded ${parsed.busy.length} calendar event${parsed.busy.length === 1 ? '' : 's'}${extra}.`, warning };
   };
 
   const pasteCalendar: Store['pasteCalendar'] = async () => {
@@ -509,7 +513,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const r = importBusyText(ret.result);
       // The shortcut did run with what was handed over, even if this tab gave up waiting for it.
       if (r.ok) setSync((x) => (x.handoffAt && x.handoffAt > (x.lastSyncAt ?? 0) ? { ...x, lastSyncAt: x.handoffAt } : x));
-      setNotice({ ok: r.ok, text: r.ok ? `Calendar synced. ${r.message}` : r.message });
+      setNotice(r.warning ? { ok: false, text: r.warning } : { ok: r.ok, text: r.ok ? `Calendar synced. ${r.message}` : r.message });
     } else {
       setSync((x) => ({ ...x, pendingPaste: false }));
       if (ret.status === 'error') setNotice({ ok: false, text: `The shortcut stopped with an error${ret.error ? `: ${ret.error}` : ''}.` });

@@ -18,6 +18,7 @@ One version per week that had updates. The current version is shown at the botto
 - Deadlines sit in Calendar at their own time, so the deadline alert comes right at the deadline (it used to come 15 minutes early).
 - Fix: the header icon and the task tick now animate in Safari on iPad (and iPhone) too.
 - Settings → Appearance → Animations: follow the device (still with Reduce Motion), always on, or off.
+- Paced warns after a sync when your calendar has extra copies of its events (a shortcut adding them to another calendar).
 - Fix: when Safari won't open Shortcuts, sync no longer hangs on "Syncing…". Paced says what to do and keeps your changes marked as not yet synced.
 
 ## Version 4 · 23 Nov 2026
