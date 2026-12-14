@@ -13,6 +13,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 6,
+    date: '2026-12-14',
+    notes: [
+      'Home Screen widget (prototype): deadlines in Calendar carry your Paced colour and font in their notes, so the widget can wear the same look. Needs one extra step in the Paced Sync shortcut.',
+    ],
+  },
+  {
     version: 5,
     date: '2026-12-07',
     notes: [

@@ -2,6 +2,10 @@
 
 One version per week that had updates. The current version is shown at the bottom of Settings in Paced.
 
+## Version 6 · 14 Dec 2026
+
+- Home Screen widget (prototype): deadlines in Calendar carry your Paced colour and font in their notes, so the widget can wear the same look. Needs one extra step in the Paced Sync shortcut.
+
 ## Version 5 · 7 Dec 2026
 
 - A small animated icon in the middle of the Today header.
