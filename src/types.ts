@@ -58,6 +58,7 @@ export interface Settings {
   accent: string; // colour key from ACCENTS in theme.ts
   font: 'system' | 'inter' | 'serif' | 'mono'; // web: app-wide text font
   motion: 'follow' | 'always' | 'off'; // animations: follow the device's Reduce Motion, always on, or off
+  appearance: 'system' | 'light' | 'dark'; // light or dark: follow the device, or always one (kept per device)
 }
 
 export interface SyncState {
@@ -146,4 +147,5 @@ export const DEFAULT_SETTINGS: Settings = {
   accent: 'indigo',
   font: 'system',
   motion: 'follow',
+  appearance: 'system',
 };

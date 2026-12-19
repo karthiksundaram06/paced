@@ -66,9 +66,13 @@ export const ACCENTS = [
 ] as const;
 
 export const AccentContext = createContext<string>('indigo');
+/** Settings → Appearance → Theme: follow the device ('system'), or always light or dark. */
+export const AppearanceContext = createContext<'system' | 'light' | 'dark'>('system');
 
 export function useTheme(): Theme {
-  const scheme = useColorScheme();
+  const device = useColorScheme();
+  const appearance = useContext(AppearanceContext);
+  const scheme = appearance === 'system' ? device : appearance;
   const accentKey = useContext(AccentContext);
   return useMemo(() => {
     const base = scheme === 'dark' ? dark : light;

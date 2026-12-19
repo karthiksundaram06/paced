@@ -14,7 +14,7 @@ export const BACKUP_FILE = 'paced-backup.txt';
 const TOMBSTONE_DAYS = 90;
 
 /** Per-device settings that never travel between devices. */
-const LOCAL_SETTINGS: (keyof Settings)[] = ['shortcutReady', 'appCalendarId', 'autoWrite', 'busyCalendarIds'];
+const LOCAL_SETTINGS: (keyof Settings)[] = ['shortcutReady', 'appCalendarId', 'autoWrite', 'busyCalendarIds', 'appearance'];
 
 export interface Snapshot {
   v: 1;

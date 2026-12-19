@@ -729,12 +729,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   /* ---- settings ---- */
   const updateSettings: Store['updateSettings'] = (patch) => {
     setSettings((x) => ({ ...x, ...patch }));
-    if (Object.keys(patch).some((k) => !['shortcutReady', 'appCalendarId', 'autoWrite', 'busyCalendarIds'].includes(k))) setSettingsAt(Date.now());
+    if (Object.keys(patch).some((k) => !['shortcutReady', 'appCalendarId', 'autoWrite', 'busyCalendarIds', 'appearance'].includes(k))) setSettingsAt(Date.now());
     if ('busyCalendarIds' in patch || 'ignoreAllDay' in patch || 'horizonDays' in patch) {
       setTimeout(() => refreshBusy(), 50);
     }
     // Colour and sync preferences don't change the plan, so they don't need a calendar update.
-    const cosmetic = ['accent', 'autoWrite', 'autoSync', 'font', 'showSeconds', 'motion'];
+    const cosmetic = ['accent', 'autoWrite', 'autoSync', 'font', 'showSeconds', 'motion', 'appearance'];
     if (Object.keys(patch).some((k) => !cosmetic.includes(k))) bump();
   };
 

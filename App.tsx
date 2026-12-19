@@ -11,7 +11,7 @@ import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TasksScreen } from './src/screens/TasksScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
 import { StoreProvider, useStore } from './src/store';
-import { AccentContext, useTheme } from './src/theme';
+import { AccentContext, AppearanceContext, useTheme } from './src/theme';
 import type { Project, Task } from './src/types';
 import { Icon, type IconName } from './src/ui';
 
@@ -37,6 +37,12 @@ function Main() {
   // Never auto-sync (which leaves Safari for a moment) while an editor is open.
   const { setUiBusy, sharedAdd, clearSharedAdd } = useStore();
   const editorOpen = !!taskEditor || !!projectEditor || guideOpen;
+  // Web: the page behind the app (seen when scrolling past the ends) and the browser's own controls follow the chosen theme.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    document.body.style.background = t.bg;
+    document.documentElement.style.colorScheme = t.dark ? 'dark' : 'light';
+  }, [t.bg, t.dark]);
   useEffect(() => setUiBusy(editorOpen), [editorOpen, setUiBusy]);
   // Shared from another app (Share → Add to Paced): a new task, name filled in, deadline first.
   useEffect(() => {
@@ -138,9 +144,11 @@ function Themed() {
     if (Platform.OS === 'web') document.body.dataset.font = settings.font ?? 'system';
   }, [settings.font]);
   return (
-    <AccentContext.Provider value={settings.accent ?? 'indigo'}>
-      <Main />
-    </AccentContext.Provider>
+    <AppearanceContext.Provider value={settings.appearance ?? 'system'}>
+      <AccentContext.Provider value={settings.accent ?? 'indigo'}>
+        <Main />
+      </AccentContext.Provider>
+    </AppearanceContext.Provider>
   );
 }
 
