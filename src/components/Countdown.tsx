@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Text, TextStyle, View } from 'react-native';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
-import { Icon } from '../ui';
+import { blend, Icon } from '../ui';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -59,10 +59,11 @@ export function CountdownPill({ to }: { to: number }) {
         paddingHorizontal: 8,
         paddingVertical: 3,
         borderRadius: 999,
+        ...blend(),
       }}
     >
-      <Icon name={left > 0 ? 'hourglass-outline' : 'alert-circle'} size={13} color={color} />
-      <Text style={{ color, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+      <Icon name={left > 0 ? 'hourglass-outline' : 'alert-circle'} size={13} color={color} style={blend() as TextStyle} />
+      <Text style={[{ color, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] }, blend() as TextStyle]}>
         {left > 0 ? `${countdownText(left, sec)} left` : `Overdue ${countdownText(left, sec)}`}
       </Text>
     </View>
@@ -89,7 +90,7 @@ export function CountdownBig({ to, style, label = true }: { to: number; style?: 
       {label && (
         <Text style={{ color: t.sub, fontSize: 12, fontWeight: '600' }}>{left > 0 ? 'Time left' : 'Overdue by'}</Text>
       )}
-      <Text style={[{ color, fontSize: 22, fontWeight: '600', fontVariant: ['tabular-nums'] }, style]}>{countdownText(left, sec)}</Text>
+      <Text style={[{ color, fontSize: 22, fontWeight: '600', fontVariant: ['tabular-nums'] }, blend() as TextStyle, style]}>{countdownText(left, sec)}</Text>
     </View>
   );
 }

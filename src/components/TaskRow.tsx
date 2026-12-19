@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { duration, relative, stopwatch, when } from '../format';
 import { loggedSecNow } from '../scheduler';
 import { useStore } from '../store';
@@ -109,7 +109,15 @@ export function TaskRow({ task, onPress, showProject = false }: { task: Task; on
     >
       <Pressable
         onPress={onPress}
-        style={({ pressed }) => [styles.row, { backgroundColor: running ? t.accent + '14' : t.card }, pressStyle(pressed, reduce)]}
+        style={({ pressed }) => [
+          styles.row,
+          { backgroundColor: running ? t.accent + '14' : t.card },
+          pressStyle(pressed, reduce),
+          // The running tint blends in and out (with the press feedback kept quick).
+          Platform.OS === 'web' && !reduce
+            ? ({ transitionProperty: 'transform, opacity, background-color', transitionDuration: '140ms, 140ms, 600ms' } as unknown as ViewStyle)
+            : undefined,
+        ]}
       >
         <Pressable hitSlop={10} onPress={toggleDone} accessibilityLabel={task.done ? 'Mark not done' : 'Mark done'} style={{ paddingTop: 1 }}>
           <TickCircle checked={checked} size={26} color={t.ok} ring={t.faint} />

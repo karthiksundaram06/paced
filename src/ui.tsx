@@ -10,9 +10,9 @@ const IS_WEB_UI = Platform.OS === 'web';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
-export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color?: string }) {
+export function Icon({ name, size = 20, color, style }: { name: IconName; size?: number; color?: string; style?: TextStyle }) {
   const t = useTheme();
-  return <Ionicons name={name} size={size} color={color ?? t.text} />;
+  return <Ionicons name={name} size={size} color={color ?? t.text} style={style} />;
 }
 
 export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
@@ -117,6 +117,12 @@ const PRESS_TRANSITION = IS_WEB_UI
   : undefined;
 
 /** Press feedback: shrinks a touch while held, like iPhone buttons. With Reduce Motion it only dims. */
+/** Web: colours (text, fill, border) blend into their new value instead of switching (off with Reduce Motion). */
+export function blend(ms = 600): ViewStyle | undefined {
+  if (!IS_WEB_UI || motionReduced()) return undefined;
+  return { transitionProperty: 'color, background-color, border-color', transitionDuration: `${ms}ms`, transitionTimingFunction: 'ease' } as unknown as ViewStyle;
+}
+
 /** Laptop or iPad (not a phone): sheets open as a centred card instead of sliding up full screen. */
 export function useWideCard(): boolean {
   const { width } = useWindowDimensions();

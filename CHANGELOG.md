@@ -12,6 +12,7 @@ One version per week that had updates. The current version is shown at the botto
 - Lists move smoothly: when a deadline changes the order, tasks glide to their new place, and a new task fades in while the ones below make room (Tasks, Today’s countdowns, Plan’s projects).
 - The highlight glides to what you pick: between tabs in the sidebar, and between options like Theme, Animations, Open/Done and a task’s estimate, project and priority.
 - Laptops and iPads: a task or project opens as a card in the middle of the screen that fades in over a dimmed page; click outside it to close. iPhone keeps the sheet that slides up.
+- Colours blend instead of switching: a countdown turning orange (3 days left) or red (1 day left), and the tint on a task while its timer runs.
 
 ## Version 5 · 7 Dec 2026
 
