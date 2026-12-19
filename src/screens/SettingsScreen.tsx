@@ -6,6 +6,7 @@ import { WidgetCard } from '../components/WidgetCard';
 import { DateTimeInput } from '../components/DateTimeInput';
 import { Screen } from '../components/Screen';
 import { confirmAction, notify } from '../confirm';
+import { withFade } from '../fade';
 import { SHORTCUT_NAME } from '../shortcutBridge';
 import { pickBackupFile, saveBackup } from '../webFiles';
 import { WEEKDAY_SHORT, duration, relative } from '../format';
@@ -92,7 +93,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
             return (
               <Pressable
                 key={a.key}
-                onPress={() => updateSettings({ accent: a.key })}
+                onPress={() => withFade(() => updateSettings({ accent: a.key }))}
                 style={{ width: '25%', alignItems: 'center', gap: 6 }}
               >
                 <View
@@ -124,7 +125,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
             return (
               <Pressable
                 key={f.key}
-                onPress={() => updateSettings({ font: f.key })}
+                onPress={() => withFade(() => updateSettings({ font: f.key }))}
                 style={{
                   width: '47%',
                   flexGrow: 1,
@@ -158,7 +159,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
           <Muted style={{ fontSize: 13, marginTop: 2 }}>System follows your device's light or dark setting. Chosen for this device only.</Muted>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
             {THEMES.map((m) => (
-              <Chip key={m.key} label={m.label} selected={(settings.appearance ?? 'system') === m.key} onPress={() => updateSettings({ appearance: m.key })} />
+              <Chip key={m.key} label={m.label} selected={(settings.appearance ?? 'system') === m.key} onPress={() => withFade(() => updateSettings({ appearance: m.key }))} />
             ))}
           </View>
         </View>

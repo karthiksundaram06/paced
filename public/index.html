@@ -17,6 +17,8 @@
       body { overflow: hidden; margin: 0; background: #F2F2F7; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
       @media (prefers-color-scheme: dark) { body { background: #000; } }
       #root { display: flex; height: 100%; flex: 1; }
+      /* Theme, colour and font changes cross-fade (src/fade.web.ts). */
+      ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; animation-timing-function: ease; }
       input, textarea { font-size: 16px; } /* stops iPhone zooming in on focus */
 
       /* Font picker (Settings → Appearance). Icons set their own font inline, so they're left alone. */
