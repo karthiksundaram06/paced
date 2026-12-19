@@ -7,7 +7,7 @@ import { duration, relative, when } from '../format';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
 import type { Project, Task } from '../types';
-import { Chip, Empty, Icon, RoundButton, StatusPill } from '../ui';
+import { ChipGroup, Empty, Icon, RoundButton, StatusPill } from '../ui';
 
 export function TasksScreen({
   onOpenTask,
@@ -51,10 +51,15 @@ export function TasksScreen({
           </Pressable>
         }
       >
-        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 4 }}>
-          <Chip label={`Open (${tasks.filter((x) => !x.done).length})`} selected={!showDone} onPress={() => setShowDone(false)} />
-          <Chip label={`Done (${tasks.filter((x) => x.done).length})`} selected={showDone} onPress={() => setShowDone(true)} />
-        </View>
+        <ChipGroup
+          options={[
+            { key: 'open', label: `Open (${tasks.filter((x) => !x.done).length})` },
+            { key: 'done', label: `Done (${tasks.filter((x) => x.done).length})` },
+          ]}
+          value={showDone ? 'done' : 'open'}
+          onChange={(k) => setShowDone(k === 'done')}
+          style={{ marginBottom: 4 }}
+        />
 
         {groups.length === 0 && (
           <Empty

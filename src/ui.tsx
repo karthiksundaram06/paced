@@ -390,6 +390,89 @@ export function RoundButton({
   );
 }
 
+type ChipBox = { x: number; y: number; w: number; h: number };
+const GLIDE = 'cubic-bezier(.4,0,.2,1)';
+
+/**
+ * A row of chips where one is picked: the highlight glides from the old choice to the new one
+ * (web, unless Animations is off). With no match for `value`, nothing is highlighted.
+ */
+export function ChipGroup<K extends string | number>({
+  options,
+  value,
+  onChange,
+  style,
+}: {
+  options: { key: K; label: string; color?: string }[];
+  value: K | undefined;
+  onChange: (key: K) => void;
+  style?: ViewStyle;
+}) {
+  const t = useTheme();
+  const reduce = useReduceMotion();
+  const [boxes, setBoxes] = useState<Record<string, ChipBox>>({});
+  const [ready, setReady] = useState(false);
+  const sel = options.find((o) => o.key === value);
+  const box = sel ? boxes[String(sel.key)] : undefined;
+  const c = sel?.color ?? t.accent;
+  useEffect(() => {
+    if (!box || ready) return;
+    const id = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(id);
+  }, [box, ready]);
+  const glide =
+    IS_WEB_UI && ready && !reduce
+      ? ({ transitionProperty: 'transform, width, height, background-color, border-color', transitionDuration: '300ms', transitionTimingFunction: GLIDE } as unknown as ViewStyle)
+      : undefined;
+  return (
+    <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, style]}>
+      {options.map((o) => {
+        const k = String(o.key);
+        const on = o.key === value;
+        const oc = o.color ?? t.accent;
+        return (
+          <Pressable
+            key={k}
+            onPress={() => onChange(o.key)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            onLayout={(e) => {
+              const { x, y, width: w, height: h } = e.nativeEvent.layout;
+              setBoxes((b) => (b[k] && b[k].x === x && b[k].y === y && b[k].w === w && b[k].h === h ? b : { ...b, [k]: { x, y, w, h } }));
+            }}
+            style={({ pressed }) => [
+              styles.chip,
+              { borderColor: on ? (box ? 'transparent' : oc) : t.border, backgroundColor: t.card },
+              pressStyle(pressed, reduce),
+            ]}
+          >
+            <Text style={{ color: on ? oc : t.text, fontWeight: on ? '700' : '500', fontSize: 14 }}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+      {box && (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.chip,
+            {
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              width: box.w,
+              height: box.h,
+              borderColor: c,
+              backgroundColor: c + '22',
+              transform: [{ translateX: box.x }, { translateY: box.y }],
+            },
+            glide,
+          ]}
+        />
+      )}
+    </View>
+  );
+}
+
 export function Chip({ label, selected, onPress, color }: { label: string; selected: boolean; onPress: () => void; color?: string }) {
   const t = useTheme();
   const reduce = useReduceMotion();

@@ -13,7 +13,7 @@ import { WEEKDAY_SHORT, duration, relative } from '../format';
 import { startOfDay } from '../scheduler';
 import { IS_WEB, useStore } from '../store';
 import { ACCENTS, useTheme } from '../theme';
-import { Button, Card, Chip, Divider, Icon, Muted, SectionTitle, Sheet } from '../ui';
+import { Button, Card, Chip, ChipGroup, Divider, Icon, Muted, SectionTitle, Sheet } from '../ui';
 import { CURRENT_VERSION, releaseDate, RELEASES } from '../changelog';
 
 const FONTS: { key: 'system' | 'inter' | 'serif' | 'mono'; name: string; note: string; preview: string }[] = [
@@ -74,11 +74,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
   );
 
   const chips = (values: number[], current: number, onPick: (v: number) => void, fmt: (v: number) => string) => (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-      {values.map((v) => (
-        <Chip key={v} label={fmt(v)} selected={current === v} onPress={() => onPick(v)} />
-      ))}
-    </View>
+    <ChipGroup options={values.map((v) => ({ key: v, label: fmt(v) }))} value={current} onChange={onPick} style={{ marginTop: 8 }} />
   );
 
   return (
@@ -157,11 +153,12 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
         <View>
           <Text style={{ color: t.text, fontSize: 16 }}>Theme</Text>
           <Muted style={{ fontSize: 13, marginTop: 2 }}>System follows your device's light or dark setting. Chosen for this device only.</Muted>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-            {THEMES.map((m) => (
-              <Chip key={m.key} label={m.label} selected={(settings.appearance ?? 'system') === m.key} onPress={() => withFade(() => updateSettings({ appearance: m.key }))} />
-            ))}
-          </View>
+          <ChipGroup
+            options={THEMES}
+            value={settings.appearance ?? 'system'}
+            onChange={(k) => withFade(() => updateSettings({ appearance: k }))}
+            style={{ marginTop: 8 }}
+          />
         </View>
         <Divider />
         <View>
@@ -169,11 +166,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
           <Muted style={{ fontSize: 13, marginTop: 2 }}>
             Follow device: still when Reduce Motion is on (Settings → Accessibility → Motion). Always on: Paced animates anyway. Off: nothing moves.
           </Muted>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-            {MOTION.map((m) => (
-              <Chip key={m.key} label={m.label} selected={(settings.motion ?? 'follow') === m.key} onPress={() => updateSettings({ motion: m.key })} />
-            ))}
-          </View>
+          <ChipGroup options={MOTION} value={settings.motion ?? 'follow'} onChange={(k) => updateSettings({ motion: k })} style={{ marginTop: 8 }} />
         </View>
       </Card>
 

@@ -5,7 +5,7 @@ import { buildPlan, loggedSecNow } from '../scheduler';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
 import type { Priority, Task } from '../types';
-import { Button, Chip, FieldLabel, Icon, RoundButton, Sheet, StatusPill } from '../ui';
+import { Button, ChipGroup, FieldLabel, Icon, RoundButton, Sheet, StatusPill } from '../ui';
 import { DeadlineField } from './DeadlineField';
 import { deadlineLine } from './TaskRow';
 
@@ -149,11 +149,7 @@ export function TaskEditor({
             <Text style={{ color: t.text, fontSize: 28, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{duration(estimateMin)}</Text>
             <RoundButton icon="add" onPress={() => setEstimateMin((m) => m + 15)} />
           </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {ESTIMATES.map((m) => (
-              <Chip key={m} label={duration(m)} selected={estimateMin === m} onPress={() => setEstimateMin(m)} />
-            ))}
-          </View>
+          <ChipGroup options={ESTIMATES.map((m) => ({ key: m, label: duration(m) }))} value={estimateMin} onChange={setEstimateMin} />
         </View>
       </View>
 
@@ -161,21 +157,24 @@ export function TaskEditor({
 
       <View>
         <FieldLabel>Project</FieldLabel>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Chip label="None" selected={!projectId} onPress={() => setProjectId(undefined)} />
-          {projects.map((p) => (
-            <Chip key={p.id} label={p.name} color={p.color} selected={projectId === p.id} onPress={() => setProjectId(p.id)} />
-          ))}
-        </View>
+        <ChipGroup
+          options={[{ key: '', label: 'None' }, ...projects.map((p) => ({ key: p.id, label: p.name, color: p.color }))]}
+          value={projectId ?? ''}
+          onChange={(k) => setProjectId(k || undefined)}
+        />
       </View>
 
       <View>
         <FieldLabel>Priority</FieldLabel>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Chip label="High" color={t.danger} selected={priority === 1} onPress={() => setPriority(1)} />
-          <Chip label="Normal" selected={priority === 2} onPress={() => setPriority(2)} />
-          <Chip label="Low" color={t.faint} selected={priority === 3} onPress={() => setPriority(3)} />
-        </View>
+        <ChipGroup
+          options={[
+            { key: 1 as Priority, label: 'High', color: t.danger },
+            { key: 2 as Priority, label: 'Normal' },
+            { key: 3 as Priority, label: 'Low', color: t.faint },
+          ]}
+          value={priority}
+          onChange={setPriority}
+        />
         <Text style={{ color: t.faint, fontSize: 12, marginTop: 6 }}>Deadlines come first; priority breaks ties.</Text>
       </View>
 

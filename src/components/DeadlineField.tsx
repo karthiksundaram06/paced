@@ -3,7 +3,7 @@ import { Switch, Text, View } from 'react-native';
 import { longDate, clock } from '../format';
 import { addDays, startOfDay } from '../scheduler';
 import { useTheme } from '../theme';
-import { Chip } from '../ui';
+import { ChipGroup } from '../ui';
 import { DateTimeInput } from './DateTimeInput';
 
 const at = (dayStart: number, h: number) => dayStart + h * 3600_000;
@@ -54,11 +54,11 @@ export function DeadlineField({
       </View>
       {(value !== undefined || expanded) && (
         <>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {quick.map((q) => (
-              <Chip key={q.label} label={q.label} selected={value === q.v} onPress={() => onChange(q.v)} />
-            ))}
-          </View>
+          <ChipGroup
+            options={quick.map((q) => ({ key: q.label, label: q.label }))}
+            value={quick.find((q) => q.v === value)?.label}
+            onChange={(k) => onChange(quick.find((q) => q.label === k)?.v)}
+          />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ color: t.sub }}>Exact date & time</Text>
             <DateTimeInput value={value ?? at(addDays(today, 1), 17)} mode="datetime" onChange={onChange} />

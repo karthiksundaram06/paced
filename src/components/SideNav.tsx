@@ -45,6 +45,77 @@ const ease = (props: string): ViewStyle | undefined =>
     ? ({ transitionProperty: props, transitionDuration: '180ms', transitionTimingFunction: 'ease' } as unknown as ViewStyle)
     : undefined;
 
+/** The tabs, with one highlight that glides to the tab you pick (instead of jumping). */
+function NavList({ items, active, onPick, wide }: { items: NavItem[]; active: string; onPick: (key: string) => void; wide: boolean }) {
+  const t = useTheme();
+  const [boxes, setBoxes] = useState<Record<string, { y: number; h: number }>>({});
+  const [ready, setReady] = useState(false);
+  const box = boxes[active];
+  useEffect(() => {
+    if (!box || ready) return;
+    const id = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(id);
+  }, [box, ready]);
+  return (
+    <View style={{ gap: wide ? 4 : 10 }}>
+      {box && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: 0,
+            height: box.h,
+            borderRadius: 12,
+            backgroundColor: t.accent + '1F',
+            transform: [{ translateY: box.y }],
+            ...(ready && Platform.OS === 'web' && !motionReduced()
+              ? ({ transitionProperty: 'transform, height', transitionDuration: '300ms', transitionTimingFunction: 'cubic-bezier(.4,0,.2,1)' } as unknown as ViewStyle)
+              : undefined),
+          }}
+        />
+      )}
+      {items.map((x) => {
+        const on = active === x.key;
+        const color = on ? t.accent : t.sub;
+        const dot = x.badge ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: x.badge }} /> : null;
+        return (
+          <Pressable
+            key={x.key}
+            onPress={() => onPick(x.key)}
+            onLayout={(e) => {
+              const { y, height: h } = e.nativeEvent.layout;
+              setBoxes((b) => (b[x.key] && b[x.key].y === y && b[x.key].h === h ? b : { ...b, [x.key]: { y, h } }));
+            }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={x.label}
+            style={({ pressed }) => ({
+              flexDirection: wide ? 'row' : 'column',
+              alignItems: 'center',
+              gap: wide ? 12 : 3,
+              paddingVertical: wide ? 10 : 8,
+              paddingHorizontal: wide ? 10 : 0,
+              borderRadius: 12,
+              backgroundColor: on ? (box ? 'transparent' : t.accent + '1F') : pressed ? t.cardAlt : 'transparent',
+            })}
+          >
+            <View>
+              <Icon name={on ? x.iconActive : x.icon} size={wide ? 22 : 24} color={color} />
+              {!wide && dot && <View style={{ position: 'absolute', right: -4, top: -2 }}>{dot}</View>}
+            </View>
+            <Text numberOfLines={1} style={{ flex: wide ? 1 : undefined, color, fontSize: wide ? 15 : 11, fontWeight: on ? '700' : '500' }}>
+              {x.label}
+            </Text>
+            {wide && dot}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 /**
  * Wide window: a sidebar you can hide to the slim rail with the button at its top (remembered on this device).
  * Narrow window: the slim rail; its button slides the full sidebar over the page until you pick a tab or tap outside.
@@ -100,39 +171,7 @@ export function SideNav({ items, active, onSelect, layout }: { items: NavItem[];
     </Pressable>
   );
 
-  const list = (wide: boolean) =>
-    items.map((x) => {
-      const on = active === x.key;
-      const color = on ? t.accent : t.sub;
-      const dot = x.badge ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: x.badge }} /> : null;
-      return (
-        <Pressable
-          key={x.key}
-          onPress={() => pick(x.key)}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: on }}
-          accessibilityLabel={x.label}
-          style={({ pressed }) => ({
-            flexDirection: wide ? 'row' : 'column',
-            alignItems: 'center',
-            gap: wide ? 12 : 3,
-            paddingVertical: wide ? 10 : 8,
-            paddingHorizontal: wide ? 10 : 0,
-            borderRadius: 12,
-            backgroundColor: on ? t.accent + '1F' : pressed ? t.cardAlt : 'transparent',
-          })}
-        >
-          <View>
-            <Icon name={on ? x.iconActive : x.icon} size={wide ? 22 : 24} color={color} />
-            {!wide && dot && <View style={{ position: 'absolute', right: -4, top: -2 }}>{dot}</View>}
-          </View>
-          <Text numberOfLines={1} style={{ flex: wide ? 1 : undefined, color, fontSize: wide ? 15 : 11, fontWeight: on ? '700' : '500' }}>
-            {x.label}
-          </Text>
-          {wide && dot}
-        </Pressable>
-      );
-    });
+  const list = (wide: boolean) => <NavList items={items} active={active} onPick={pick} wide={wide} />;
 
   const panel = (wide: boolean) => (
     <>

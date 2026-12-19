@@ -10,6 +10,7 @@ One version per week that had updates. The current version is shown at the botto
 - Settings → Appearance → Theme: System, Light or Dark. System follows your device; Light or Dark keep Paced that way. Chosen per device.
 - Changing the theme, colour or font now fades softly across the page instead of flipping at once.
 - Lists move smoothly: when a deadline changes the order, tasks glide to their new place, and a new task fades in while the ones below make room (Tasks, Today’s countdowns, Plan’s projects).
+- The highlight glides to what you pick: between tabs in the sidebar, and between options like Theme, Animations, Open/Done and a task’s estimate, project and priority.
 
 ## Version 5 · 7 Dec 2026
 
