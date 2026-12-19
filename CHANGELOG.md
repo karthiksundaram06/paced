@@ -6,6 +6,7 @@ One version per week that had updates. The current version is shown at the botto
 
 - Home Screen widget (prototype): deadlines in Calendar carry your Paced colour and font in their notes, so the widget can wear the same look. Needs one extra step in the Paced Sync shortcut.
 - Laptops and iPads: the tabs now sit down the left side, with their names on wide screens and as a slim strip on an iPad held upright. iPhone keeps them at the bottom.
+- The sidebar can be tucked away: the ‹ button at its top shrinks it to a slim strip of icons, and › brings it back. Paced remembers your choice on each device. On narrower screens, such as an iPad with Safari’s own sidebar open, › slides it over the page until you pick a tab.
 
 ## Version 5 · 7 Dec 2026
 
