@@ -15,6 +15,7 @@ One version per week that had updates. The current version is shown at the botto
 - Colours blend instead of switching: a countdown turning orange (3 days left) or red (1 day left), and the tint on a task while its timer runs.
 - Sections unfold smoothly: Deleted in Tasks, and a task’s deadline shortcuts when you switch the deadline on or off.
 - Today: ‹ › slides the week in the direction you go, and picking another day slides its schedule in from that side.
+- Today: when you start a timer or finish a task, the Up next card hands over with a short slide to what comes next.
 
 ## Version 5 · 7 Dec 2026
 

@@ -34,12 +34,16 @@ export function TodayScreen({
   const [undo, setUndo] = useState<{ id: string; title: string } | null>(null);
   // Day picked in the week strip; the Schedule section shows that day.
   const [selectedDay, setSelectedDay] = useState(() => startOfDay(Date.now()));
-  // Picking another day slides its schedule in from that side.
+  // Picking another day slides its schedule in from that side; the Up next card slides in when its task changes.
   const lastDay = useRef(selectedDay);
   const dayDir = Math.sign(selectedDay - lastDay.current);
   useEffect(() => {
     lastDay.current = selectedDay;
   }, [selectedDay]);
+  const settled = useRef(false);
+  useEffect(() => {
+    settled.current = true;
+  }, []);
   useEffect(() => {
     if (!undo) return;
     const h = setTimeout(() => setUndo(null), 7000);
@@ -203,6 +207,11 @@ export function TodayScreen({
         )}
 
         {/* Now / Up next */}
+        <SlideIn
+          key={activeTask ? `now-${activeTask.id}` : nextBlock && nextTask ? `next-${nextTask.id}` : 'empty'}
+          from={20}
+          animate={settled.current}
+        >
         {activeTask ? (
           <Card style={{ backgroundColor: t.accent, gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -281,6 +290,7 @@ export function TodayScreen({
             <Button title="Add a task" icon="add" onPress={onNewTask} />
           </Card>
         )}
+        </SlideIn>
 
         {/* Load summary */}
         {remainingTotal > 0 && (
