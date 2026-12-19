@@ -131,6 +131,53 @@ export function useWideCard(): boolean {
   return !!s && Math.min(s.width, s.height) >= 600 && width >= 700;
 }
 
+const EASE_STANDARD = Easing.bezier(0.4, 0, 0.2, 1);
+
+/** Opens and closes its content smoothly: the height unfolds and it fades in (just shows/hides with Reduce Motion). */
+export function Collapse({ open, children, style }: { open: boolean; children: React.ReactNode; style?: ViewStyle }) {
+  const reduce = useReduceMotion();
+  const [mounted, setMounted] = useState(open);
+  const [height, setHeight] = useState(0);
+  const [moving, setMoving] = useState(false);
+  const a = useRef(new Animated.Value(open ? 1 : 0)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (reduce) {
+      a.setValue(open ? 1 : 0);
+      setMounted(open);
+      return;
+    }
+    if (open) setMounted(true);
+    setMoving(true);
+    const anim = Animated.timing(a, { toValue: open ? 1 : 0, duration: open ? 280 : 220, easing: EASE_STANDARD, useNativeDriver: false });
+    anim.start(({ finished }) => {
+      if (!finished) return;
+      setMoving(false);
+      if (!open) setMounted(false);
+    });
+    return () => anim.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, reduce]);
+  if (!mounted) return null;
+  return (
+    <Animated.View
+      style={
+        moving
+          ? { overflow: 'hidden', opacity: height ? a : 0, height: height ? a.interpolate({ inputRange: [0, 1], outputRange: [0, height] }) : 0 }
+          : undefined
+      }
+    >
+      <View style={style} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+        {children}
+      </View>
+    </Animated.View>
+  );
+}
+
 export function pressStyle(pressed: boolean, reduce: boolean, dim = 0.9): ViewStyle {
   if (reduce) return { opacity: pressed ? 0.75 : 1 };
   return { ...PRESS_TRANSITION, opacity: pressed ? dim : 1, transform: [{ scale: pressed ? 0.97 : 1 }] };

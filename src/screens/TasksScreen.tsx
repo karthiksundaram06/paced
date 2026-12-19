@@ -7,7 +7,7 @@ import { duration, relative, when } from '../format';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
 import type { Project, Task } from '../types';
-import { ChipGroup, Empty, Icon, RoundButton, StatusPill } from '../ui';
+import { blend, ChipGroup, Collapse, Empty, Icon, RoundButton, StatusPill } from '../ui';
 
 export function TasksScreen({
   onOpenTask,
@@ -111,16 +111,21 @@ export function TasksScreen({
         })}
 
         {deletedTasks.length > 0 && (
-          <View style={{ marginTop: 16, gap: 8 }}>
+          <View style={{ marginTop: 16 }}>
             <Pressable
               onPress={() => setShowDeleted((v) => !v)}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingVertical: 6 }}
             >
-              <Icon name={showDeleted ? 'chevron-down' : 'chevron-forward'} size={18} color={t.sub} />
+              <Icon
+                name="chevron-forward"
+                size={18}
+                color={t.sub}
+                style={{ transform: [{ rotate: showDeleted ? '90deg' : '0deg' }], ...(blend() ? ({ transitionProperty: 'transform', transitionDuration: '220ms' } as object) : {}) }}
+              />
               <Icon name="trash-outline" size={18} color={t.sub} />
               <Text style={{ color: t.sub, fontSize: 16, fontWeight: '700', flex: 1 }}>Deleted ({deletedTasks.length})</Text>
             </Pressable>
-            {showDeleted && (
+            <Collapse open={showDeleted} style={{ gap: 8, paddingTop: 8 }}>
               <View style={{ backgroundColor: t.card, borderRadius: 16, overflow: 'hidden' }}>
                 {deletedTasks.map((d, i) => (
                   <View
@@ -153,8 +158,8 @@ export function TasksScreen({
                   <Text style={{ color: t.danger, fontWeight: '700' }}>Empty Deleted</Text>
                 </Pressable>
               </View>
-            )}
-            {showDeleted && <Text style={{ color: t.faint, fontSize: 12, paddingHorizontal: 4 }}>Deleted tasks are removed for good after 30 days.</Text>}
+              <Text style={{ color: t.faint, fontSize: 12, paddingHorizontal: 4 }}>Deleted tasks are removed for good after 30 days.</Text>
+            </Collapse>
           </View>
         )}
       </Screen>

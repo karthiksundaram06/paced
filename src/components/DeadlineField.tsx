@@ -3,7 +3,7 @@ import { Switch, Text, View } from 'react-native';
 import { longDate, clock } from '../format';
 import { addDays, startOfDay } from '../scheduler';
 import { useTheme } from '../theme';
-import { ChipGroup } from '../ui';
+import { ChipGroup, Collapse } from '../ui';
 import { DateTimeInput } from './DateTimeInput';
 
 const at = (dayStart: number, h: number) => dayStart + h * 3600_000;
@@ -38,7 +38,7 @@ export function DeadlineField({
   ];
 
   return (
-    <View style={{ backgroundColor: t.card, borderRadius: 14, padding: 14, gap: 12 }}>
+    <View style={{ backgroundColor: t.card, borderRadius: 14, padding: 14 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <View>
           <Text style={{ color: t.text, fontSize: 16, fontWeight: '600' }}>{label}</Text>
@@ -52,8 +52,7 @@ export function DeadlineField({
           trackColor={{ true: t.accent }}
         />
       </View>
-      {(value !== undefined || expanded) && (
-        <>
+      <Collapse open={value !== undefined || !!expanded} style={{ gap: 12, paddingTop: 12 }}>
           <ChipGroup
             options={quick.map((q) => ({ key: q.label, label: q.label }))}
             value={quick.find((q) => q.v === value)?.label}
@@ -63,8 +62,7 @@ export function DeadlineField({
             <Text style={{ color: t.sub }}>Exact date & time</Text>
             <DateTimeInput value={value ?? at(addDays(today, 1), 17)} mode="datetime" onChange={onChange} />
           </View>
-        </>
-      )}
+      </Collapse>
     </View>
   );
 }
