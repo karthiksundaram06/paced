@@ -17,6 +17,7 @@ export const RELEASES: Release[] = [
     date: '2026-12-14',
     notes: [
       'Home Screen widget (prototype): deadlines in Calendar carry your Paced colour and font in their notes, so the widget can wear the same look. Needs one extra step in the Paced Sync shortcut.',
+      'Laptops and iPads: the tabs now sit down the left side, with their names on wide screens and as a slim strip on an iPad held upright. iPhone keeps them at the bottom.',
     ],
   },
   {

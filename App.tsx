@@ -4,6 +4,7 @@ import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ProjectEditor } from './src/components/ProjectEditor';
 import { ShortcutGuide } from './src/components/ShortcutGuide';
+import { SideNav, useNavLayout } from './src/components/SideNav';
 import { TaskEditor } from './src/components/TaskEditor';
 import { PlanScreen } from './src/screens/PlanScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
@@ -28,6 +29,7 @@ function Main() {
   const insets = useSafeAreaInsets();
   const { loaded, plan, tasks, timer } = useStore();
   const [tab, setTab] = useState<Tab>('today');
+  const nav = useNavLayout();
   const [taskEditor, setTaskEditor] = useState<{ task: Task | null; projectId?: string; title?: string; deadlineFirst?: boolean } | null>(null);
   const [projectEditor, setProjectEditor] = useState<{ project: Project | null } | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -61,9 +63,13 @@ function Main() {
   // Keep the editor showing the latest version of the task (e.g. tracked time while the timer runs).
   const editingTask = taskEditor?.task ? tasks.find((x) => x.id === taskEditor.task!.id) ?? null : null;
 
+  const side = nav !== 'bottom';
+  const badgeOf = (key: Tab) => (key === 'plan' && atRisk > 0 ? t.danger : key === 'today' && !!timer && tab !== 'today' ? t.ok : false);
+
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <View style={{ flex: 1, backgroundColor: t.bg, flexDirection: side ? 'row' : 'column' }}>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
+      {side && <SideNav layout={nav} items={TABS.map((x) => ({ ...x, badge: badgeOf(x.key) }))} active={tab} onSelect={(k) => setTab(k as Tab)} />}
       <View style={{ flex: 1 }}>
         {tab === 'today' && <TodayScreen onOpenTask={openTask} onNewTask={() => newTask()} onOpenGuide={openGuide} />}
         {tab === 'tasks' && (
@@ -73,7 +79,7 @@ function Main() {
         {tab === 'settings' && <SettingsScreen onOpenGuide={openGuide} />}
       </View>
 
-      <View
+      {!side && <View
         style={{
           flexDirection: 'row',
           borderTopWidth: 0.5,
@@ -108,7 +114,7 @@ function Main() {
             </Pressable>
           );
         })}
-      </View>
+      </View>}
 
       <TaskEditor
         visible={!!taskEditor}

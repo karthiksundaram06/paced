@@ -5,6 +5,7 @@ One version per week that had updates. The current version is shown at the botto
 ## Version 6 · 14 Dec 2026
 
 - Home Screen widget (prototype): deadlines in Calendar carry your Paced colour and font in their notes, so the widget can wear the same look. Needs one extra step in the Paced Sync shortcut.
+- Laptops and iPads: the tabs now sit down the left side, with their names on wide screens and as a slim strip on an iPad held upright. iPhone keeps them at the bottom.
 
 ## Version 5 · 7 Dec 2026
 
