@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { CalendarSyncCard } from '../components/CalendarSyncCard';
 import { SyncPill } from '../components/SyncPill';
@@ -13,7 +13,7 @@ import { IS_WEB, useStore } from '../store';
 import { flipProps } from '../flip';
 import { useTheme } from '../theme';
 import type { Task } from '../types';
-import { Button, Card, Empty, FloatingBar, Icon, Muted, Progress, RollText, SectionTitle, StatusPill } from '../ui';
+import { Button, Card, Empty, FloatingBar, Icon, Muted, Progress, RollText, SectionTitle, SlideIn, StatusPill } from '../ui';
 
 type AgendaItem =
   | { kind: 'event'; start: number; end: number; title: string; color?: string }
@@ -34,6 +34,12 @@ export function TodayScreen({
   const [undo, setUndo] = useState<{ id: string; title: string } | null>(null);
   // Day picked in the week strip; the Schedule section shows that day.
   const [selectedDay, setSelectedDay] = useState(() => startOfDay(Date.now()));
+  // Picking another day slides its schedule in from that side.
+  const lastDay = useRef(selectedDay);
+  const dayDir = Math.sign(selectedDay - lastDay.current);
+  useEffect(() => {
+    lastDay.current = selectedDay;
+  }, [selectedDay]);
   useEffect(() => {
     if (!undo) return;
     const h = setTimeout(() => setUndo(null), 7000);
@@ -308,6 +314,7 @@ export function TodayScreen({
         >
           {isTodaySelected ? 'Schedule' : `Schedule · ${longDate(selectedDay + 12 * 3600_000)}`}
         </SectionTitle>
+        <SlideIn key={selectedDay} from={dayDir * 28} animate={dayDir !== 0} style={{ gap: 10 }}>
         {!isTodaySelected && selPlanned > 0 && (
           <Muted style={{ paddingHorizontal: 4, marginTop: -4 }}>{duration(selPlanned)} of work planned</Muted>
         )}
@@ -363,6 +370,7 @@ export function TodayScreen({
             })}
           </Card>
         )}
+        </SlideIn>
 
         {/* Deadlines */}
         {deadlines.length > 0 && (

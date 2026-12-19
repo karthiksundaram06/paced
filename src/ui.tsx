@@ -178,6 +178,28 @@ export function Collapse({ open, children, style }: { open: boolean; children: R
   );
 }
 
+/**
+ * Its content arrives with a short slide and fade (from `from` px sideways) when `animate` is set.
+ * Give it a new `key` to play it again, e.g. when the task it shows changes.
+ */
+export function SlideIn({ from, animate, children, style }: { from: number; animate: boolean; children: React.ReactNode; style?: ViewStyle }) {
+  const reduce = useReduceMotion();
+  const play = animate && !reduce && from !== 0;
+  const a = useRef(new Animated.Value(play ? 0 : 1)).current;
+  useEffect(() => {
+    if (!play) return;
+    const anim = Animated.timing(a, { toValue: 1, duration: 300, easing: EASE_STANDARD, useNativeDriver: NATIVE_DRIVER });
+    anim.start();
+    return () => anim.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <Animated.View style={[style, { opacity: a, transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] }]}>
+      {children}
+    </Animated.View>
+  );
+}
+
 export function pressStyle(pressed: boolean, reduce: boolean, dim = 0.9): ViewStyle {
   if (reduce) return { opacity: pressed ? 0.75 : 1 };
   return { ...PRESS_TRANSITION, opacity: pressed ? dim : 1, transform: [{ scale: pressed ? 0.97 : 1 }] };

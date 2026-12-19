@@ -26,6 +26,7 @@ export const RELEASES: Release[] = [
       'Laptops and iPads: a task or project opens as a card in the middle of the screen that fades in over a dimmed page; click outside it to close. iPhone keeps the sheet that slides up.',
       'Colours blend instead of switching: a countdown turning orange (3 days left) or red (1 day left), and the tint on a task while its timer runs.',
       'Sections unfold smoothly: Deleted in Tasks, and a task’s deadline shortcuts when you switch the deadline on or off.',
+      'Today: ‹ › slides the week in the direction you go, and picking another day slides its schedule in from that side.',
     ],
   },
   {

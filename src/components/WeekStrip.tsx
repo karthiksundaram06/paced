@@ -76,6 +76,18 @@ export function WeekStrip({ selected, onSelect }: { selected: number; onSelect: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selIndex, rowWidth, reduce]);
 
+  // ‹ › slides the days sideways: the new week comes in from the side you moved to.
+  const weekSlide = useRef(new Animated.Value(0)).current;
+  const lastWeek = useRef(weekOffset);
+  useEffect(() => {
+    const dir = Math.sign(weekOffset - lastWeek.current);
+    lastWeek.current = weekOffset;
+    if (!dir || reduce) return;
+    weekSlide.setValue(dir);
+    Animated.timing(weekSlide, { toValue: 0, duration: 300, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: NATIVE_DRIVER }).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [weekOffset]);
+
   const loadColor = (d: DayLoad) => {
     if (d.plannedMin <= 0) return t.border;
     const ratio = d.freeMin > 0 ? d.plannedMin / d.freeMin : 1;
@@ -112,7 +124,14 @@ export function WeekStrip({ selected, onSelect }: { selected: number; onSelect: 
         </Pressable>
       </View>
 
-      <View style={{ flexDirection: 'row' }} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
+      <Animated.View
+        style={{
+          flexDirection: 'row',
+          opacity: weekSlide.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }),
+          transform: [{ translateX: weekSlide.interpolate({ inputRange: [-1, 0, 1], outputRange: [-40, 0, 40] }) }],
+        }}
+        onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}
+      >
         {selIndex >= 0 && rowWidth > 0 && (
           <Animated.View
             pointerEvents="none"
@@ -155,7 +174,7 @@ export function WeekStrip({ selected, onSelect }: { selected: number; onSelect: 
             </Pressable>
           );
         })}
-      </View>
+      </Animated.View>
     </View>
   );
 }
