@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Platform, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { attachDragDown, domNode } from '../dragDown';
+import { useFlip } from '../flip';
 import { useTheme } from '../theme';
 import { H1, Icon } from '../ui';
 
@@ -37,6 +38,7 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const bodyRef = useRef<React.ComponentRef<typeof View>>(null);
+  useFlip(bodyRef);
   const [ready, setReady] = useState(false);
   const onPullRef = useRef(onPull);
   onPullRef.current = onPull;

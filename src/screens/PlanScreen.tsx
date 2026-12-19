@@ -7,6 +7,7 @@ import { deadlineLine } from '../components/TaskRow';
 import { clock, dayLabel, duration, relative, when } from '../format';
 import { MIN, startOfDay } from '../scheduler';
 import { IS_WEB, useStore } from '../store';
+import { flipProps } from '../flip';
 import { useTheme } from '../theme';
 import type { Project, Task, WorkBlock } from '../types';
 import { Button, Card, Empty, Icon, Muted, pressStyle, Progress, SectionTitle, StatusPill, useReduceMotion } from '../ui';
@@ -132,7 +133,7 @@ export function PlanScreen({
           {activeProjects.map((p) => {
             const pp = plan.projects[p.id];
             return (
-              <Pressable key={p.id} onPress={() => onOpenProject(p)} style={({ pressed }) => pressStyle(pressed, reduce)}>
+              <Pressable key={p.id} {...flipProps(p.id)} onPress={() => onOpenProject(p)} style={({ pressed }) => pressStyle(pressed, reduce)}>
                 <Card style={{ gap: 8 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: p.color }} />

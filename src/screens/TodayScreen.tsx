@@ -10,6 +10,7 @@ import { deadlineLine } from '../components/TaskRow';
 import { clock, duration, longDate, relative, stopwatch, when } from '../format';
 import { addDays, loggedSecNow, MIN, startOfDay } from '../scheduler';
 import { IS_WEB, useStore } from '../store';
+import { flipProps } from '../flip';
 import { useTheme } from '../theme';
 import type { Task } from '../types';
 import { Button, Card, Empty, FloatingBar, Icon, Muted, Progress, RollText, SectionTitle, StatusPill } from '../ui';
@@ -371,6 +372,7 @@ export function TodayScreen({
               {deadlines.map((d, i) => (
                 <Pressable
                   key={d.key}
+                  {...flipProps(d.key)}
                   onPress={d.open}
                   style={{ padding: 14, gap: 6, borderTopWidth: i ? 0.5 : 0, borderTopColor: t.border }}
                 >

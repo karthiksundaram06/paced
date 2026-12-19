@@ -6,6 +6,7 @@ import { useStore } from '../store';
 import { useTheme } from '../theme';
 import type { Task, TaskPlan } from '../types';
 import { Icon, Progress, pressStyle, RoundButton, StatusPill, useReduceMotion } from '../ui';
+import { flipProps } from '../flip';
 import { CountdownPill } from './Countdown';
 import { TickCircle } from './TickCircle';
 
@@ -94,6 +95,7 @@ export function TaskRow({ task, onPress, showProject = false }: { task: Task; on
 
   return (
     <Animated.View
+      {...flipProps(task.id)}
       onLayout={(e) => ticking === null && setHeight(e.nativeEvent.layout.height)}
       style={
         ticking === null

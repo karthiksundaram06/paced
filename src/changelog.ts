@@ -21,6 +21,7 @@ export const RELEASES: Release[] = [
       'The sidebar can be tucked away: the ‹ button at its top shrinks it to a slim strip of icons, and › brings it back. Paced remembers your choice on each device. On narrower screens, such as an iPad with Safari’s own sidebar open, › slides it over the page until you pick a tab.',
       'Settings → Appearance → Theme: System, Light or Dark. System follows your device; Light or Dark keep Paced that way. Chosen per device.',
       'Changing the theme, colour or font now fades softly across the page instead of flipping at once.',
+      'Lists move smoothly: when a deadline changes the order, tasks glide to their new place, and a new task fades in while the ones below make room (Tasks, Today’s countdowns, Plan’s projects).',
     ],
   },
   {
