@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextStyle, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { attachDragDown, domNode } from './dragDown';
 import { statusInfo, useTheme } from './theme';
@@ -117,6 +117,14 @@ const PRESS_TRANSITION = IS_WEB_UI
   : undefined;
 
 /** Press feedback: shrinks a touch while held, like iPhone buttons. With Reduce Motion it only dims. */
+/** Laptop or iPad (not a phone): sheets open as a centred card instead of sliding up full screen. */
+export function useWideCard(): boolean {
+  const { width } = useWindowDimensions();
+  if (!IS_WEB_UI || typeof window === 'undefined') return false;
+  const s = window.screen;
+  return !!s && Math.min(s.width, s.height) >= 600 && width >= 700;
+}
+
 export function pressStyle(pressed: boolean, reduce: boolean, dim = 0.9): ViewStyle {
   if (reduce) return { opacity: pressed ? 0.75 : 1 };
   return { ...PRESS_TRANSITION, opacity: pressed ? dim : 1, transform: [{ scale: pressed ? 0.97 : 1 }] };
@@ -534,9 +542,35 @@ export function Sheet({
   const latest = useRef({ dirty, onClose });
   latest.current = { dirty, onClose };
 
+  // Laptop / iPad: a centred card that fades and rises in over a dimmed page; it fades out the same way.
+  const card = useWideCard();
+  const reduce = useReduceMotion();
+  const [cardShown, setCardShown] = useState(visible);
+  const cardIn = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  // While the card fades out, keep showing what it showed (the editor may already have cleared it).
+  const kept = useRef({ title, children, onSave, saveLabel, closeLabel });
+  if (visible) kept.current = { title, children, onSave, saveLabel, closeLabel };
+  useEffect(() => {
+    if (!card) return;
+    if (visible) {
+      setAskDiscard(false);
+      setCardShown(true);
+      if (reduce) return cardIn.setValue(1);
+      cardIn.setValue(0);
+      Animated.timing(cardIn, { toValue: 1, duration: 240, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: false }).start();
+    } else {
+      if (reduce) {
+        cardIn.setValue(0);
+        return setCardShown(false);
+      }
+      Animated.timing(cardIn, { toValue: 0, duration: 170, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(({ finished }) => finished && setCardShown(false));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, card]);
+
   // Web: drag the sheet down (from the top bar, or anywhere while scrolled to the top) to close it.
   useEffect(() => {
-    if (!IS_WEB_UI || !visible) return;
+    if (!IS_WEB_UI || !visible || card) return;
     setAskDiscard(false);
     let detach: (() => void) | undefined;
     let tries = 0;
@@ -573,27 +607,27 @@ export function Sheet({
       cancelAnimationFrame(raf);
       detach?.();
     };
-  }, [visible]);
+  }, [visible, card]);
 
-  return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" transparent={IS_WEB_UI} onRequestClose={onClose}>
-      <View ref={sheetRef} style={{ flex: 1, backgroundColor: t.bg }}>
-        <View ref={headerRef} style={{ backgroundColor: t.card, borderBottomColor: t.border, borderBottomWidth: StyleSheet.hairlineWidth }}>
-          {IS_WEB_UI && <View style={{ alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: t.faint, opacity: 0.5, marginTop: 6 }} />}
-          <View style={[styles.sheetHeader, IS_WEB_UI && { paddingTop: 8 }, { width: '100%', maxWidth: 712, alignSelf: 'center' }]}>
-            <Pressable onPress={onClose} hitSlop={10}>
-              <Text style={{ color: t.accent, fontSize: 17 }}>{closeLabel}</Text>
+  const shown = card && !visible ? kept.current : { title, children, onSave, saveLabel, closeLabel };
+  const body = (
+    <>
+      <View ref={headerRef} style={{ backgroundColor: t.card, borderBottomColor: t.border, borderBottomWidth: StyleSheet.hairlineWidth }}>
+        {IS_WEB_UI && !card && <View style={{ alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: t.faint, opacity: 0.5, marginTop: 6 }} />}
+        <View style={[styles.sheetHeader, IS_WEB_UI && !card && { paddingTop: 8 }, { width: '100%', maxWidth: 712, alignSelf: 'center' }]}>
+          <Pressable onPress={onClose} hitSlop={10}>
+            <Text style={{ color: t.accent, fontSize: 17 }}>{shown.closeLabel}</Text>
+          </Pressable>
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>{shown.title}</Text>
+          {shown.onSave ? (
+            <Pressable onPress={shown.onSave} hitSlop={10} disabled={saveDisabled}>
+              <Text style={{ color: t.accent, fontSize: 17, fontWeight: '700', opacity: saveDisabled ? 0.35 : 1 }}>{shown.saveLabel}</Text>
             </Pressable>
-            <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>{title}</Text>
-            {onSave ? (
-              <Pressable onPress={onSave} hitSlop={10} disabled={saveDisabled}>
-                <Text style={{ color: t.accent, fontSize: 17, fontWeight: '700', opacity: saveDisabled ? 0.35 : 1 }}>{saveLabel}</Text>
-              </Pressable>
-            ) : (
-              <View style={{ width: 50 }} />
-            )}
-          </View>
+          ) : (
+            <View style={{ width: 50 }} />
+          )}
         </View>
+      </View>
         {askDiscard && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: t.cardAlt }}>
             <Text style={{ color: t.text, fontSize: 15, flex: 1 }}>Discard your changes?</Text>
@@ -607,12 +641,54 @@ export function Sheet({
         )}
         <ScrollView
           ref={scrollRef}
-          contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40, gap: 16, width: '100%', maxWidth: 680, alignSelf: 'center' }}
+          style={card ? { flexShrink: 1 } : undefined}
+          contentContainerStyle={{ padding: 16, paddingBottom: card ? 24 : insets.bottom + 40, gap: 16, width: '100%', maxWidth: 680, alignSelf: 'center' }}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
         >
-          {children}
+          {shown.children}
         </ScrollView>
+    </>
+  );
+
+  if (card) {
+    return (
+      <Modal visible={cardShown} animationType="none" transparent onRequestClose={onClose}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <Animated.View
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000', opacity: cardIn.interpolate({ inputRange: [0, 1], outputRange: [0, t.dark ? 0.55 : 0.28] }) }}
+          >
+            <Pressable style={{ flex: 1 }} accessibilityLabel="Close" onPress={() => (dirty ? setAskDiscard(true) : onClose())} />
+          </Animated.View>
+          <Animated.View
+            ref={sheetRef}
+            style={{
+              width: '100%',
+              maxWidth: 640,
+              maxHeight: '88%',
+              backgroundColor: t.bg,
+              borderRadius: 18,
+              overflow: 'hidden',
+              borderWidth: t.dark ? StyleSheet.hairlineWidth : 0,
+              borderColor: t.border,
+              opacity: cardIn,
+              transform: [
+                { translateY: cardIn.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
+                { scale: cardIn.interpolate({ inputRange: [0, 1], outputRange: [0.98, 1] }) },
+              ],
+            }}
+          >
+            {body}
+          </Animated.View>
+        </View>
+      </Modal>
+    );
+  }
+
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" transparent={IS_WEB_UI} onRequestClose={onClose}>
+      <View ref={sheetRef} style={{ flex: 1, backgroundColor: t.bg }}>
+        {body}
       </View>
     </Modal>
   );
