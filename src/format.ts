@@ -56,6 +56,11 @@ export function when(ts: number, now: number): string {
   return `${dayLabel(ts, now)} ${clock(ts)}`;
 }
 
+/** The same inside a sentence: "Due tomorrow 17:00" (day names keep their capital). */
+export function whenIn(ts: number, now: number): string {
+  return when(ts, now).replace(/^(Today|Tomorrow|Yesterday)/, (d) => d.toLowerCase());
+}
+
 export function longDate(ts: number): string {
   const d = new Date(ts);
   return `${DAYS_LONG[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;

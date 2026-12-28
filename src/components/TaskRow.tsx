@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import { duration, relative, stopwatch, when } from '../format';
+import { duration, relative, stopwatch, when, whenIn } from '../format';
 import { stepsDone } from '../repeat';
 import { loggedSecNow } from '../scheduler';
 import { useStore } from '../store';
@@ -21,7 +21,7 @@ const overLimitText = (tp: TaskPlan) => `Only fits with ${duration(tp.overLimitM
 export function taskIssue(task: Task, tp: TaskPlan | undefined, now: number): string {
   if (!tp || task.done) return '';
   if (tp.deadline !== undefined && tp.deadline <= now) return 'Deadline passed. Mark it done, or set a new deadline.';
-  if (tp.overrun) return `Used its ${duration(task.estimateMin)}. Open it to say how much longer, or tick it off.`;
+  if (tp.overrun) return `Used its ${duration(task.estimateMin)}. Open it to say how much longer.`;
   if (tp.status === 'behind') return `${behindText(tp)}`;
   if (tp.overLimitMin && tp.unscheduledMin === 0 && (tp.projectedFinish ?? 0) <= (tp.deadline ?? 0)) return `${overLimitText(tp)}`;
   if (tp.unscheduledMin > 0) return `${duration(tp.unscheduledMin)} doesn't fit in your free time`;
@@ -33,38 +33,38 @@ export function taskIssue(task: Task, tp: TaskPlan | undefined, now: number): st
 /** One-line explanation of where a task stands: deadline, finish time, what to do. */
 export function deadlineLine(task: Task, tp: TaskPlan | undefined, now: number): { text: string; tone: 'normal' | 'warn' | 'danger' } {
   if (!tp) return { text: '', tone: 'normal' };
-  if (task.done) return { text: task.doneAt ? `Finished ${when(task.doneAt, now)}` : 'Finished', tone: 'normal' };
+  if (task.done) return { text: task.doneAt ? `Finished ${whenIn(task.doneAt, now)}` : 'Finished', tone: 'normal' };
   if (tp.deadline !== undefined && tp.deadline <= now) {
-    return { text: `Deadline passed (${when(tp.deadline, now)}). Mark it done, or set a new deadline.`, tone: 'danger' };
+    return { text: `Deadline passed (${whenIn(tp.deadline, now)}). Mark it done, or set a new deadline.`, tone: 'danger' };
   }
   if (tp.overrun) {
-    const due = tp.deadline ? `Due ${when(tp.deadline, now)} · ` : '';
+    const due = tp.deadline ? `Due ${whenIn(tp.deadline, now)} · ` : '';
     return { text: `${due}used its ${duration(task.estimateMin)}, planned ${duration(tp.remainingMin)} more until you say otherwise`, tone: 'warn' };
   }
-  if (tp.status === 'behind' && tp.deadline !== undefined) return { text: `Due ${when(tp.deadline, now)} · ${behindText(tp)}`, tone: 'warn' };
+  if (tp.status === 'behind' && tp.deadline !== undefined) return { text: `Due ${whenIn(tp.deadline, now)} · ${behindText(tp)}`, tone: 'warn' };
   if (tp.overLimitMin && tp.unscheduledMin === 0 && tp.deadline !== undefined && (tp.projectedFinish ?? 0) <= tp.deadline) {
     const only = overLimitText(tp);
-    return { text: `Due ${when(tp.deadline, now)} · ${only[0].toLowerCase()}${only.slice(1)}`, tone: tp.status === 'late' ? 'danger' : 'warn' };
+    return { text: `Due ${whenIn(tp.deadline, now)} · ${only[0].toLowerCase()}${only.slice(1)}`, tone: tp.status === 'late' ? 'danger' : 'warn' };
   }
   if (tp.unscheduledMin > 0) {
     const short = `${duration(tp.unscheduledMin)} doesn't fit in your free time`;
-    return { text: tp.deadline ? `Due ${when(tp.deadline, now)} · ${short}` : short, tone: 'danger' };
+    return { text: tp.deadline ? `Due ${whenIn(tp.deadline, now)} · ${short}` : short, tone: 'danger' };
   }
   if (tp.deadline !== undefined && tp.projectedFinish !== undefined) {
     if (tp.status === 'late') {
       return {
-        text: `Due ${when(tp.deadline, now)} · you'd finish ${when(tp.projectedFinish, now)}, ${duration((tp.projectedFinish - tp.deadline) / 60000)} late`,
+        text: `Due ${whenIn(tp.deadline, now)} · you'd finish ${whenIn(tp.projectedFinish, now)}, ${duration((tp.projectedFinish - tp.deadline) / 60000)} late`,
         tone: 'danger',
       };
     }
-    const startBy = tp.startBy !== undefined ? ` · start by ${when(tp.startBy, now)}` : '';
+    const startBy = tp.startBy !== undefined ? ` · start by ${whenIn(tp.startBy, now)}` : '';
     return {
-      text: `Due ${when(tp.deadline, now)} · done ${when(tp.projectedFinish, now)}${startBy}`,
+      text: `Due ${whenIn(tp.deadline, now)} · done ${whenIn(tp.projectedFinish, now)}${startBy}`,
       tone: tp.status === 'tight' ? 'warn' : 'normal',
     };
   }
   if (tp.suggestedDeadline !== undefined && tp.projectedFinish !== undefined) {
-    return { text: `Done ${when(tp.projectedFinish, now)} · suggested deadline ${when(tp.suggestedDeadline, now)}`, tone: 'normal' };
+    return { text: `Done ${whenIn(tp.projectedFinish, now)} · suggested deadline ${whenIn(tp.suggestedDeadline, now)}`, tone: 'normal' };
   }
   return { text: '', tone: 'normal' };
 }
@@ -153,10 +153,10 @@ export function TaskRow({ task, onPress, showProject = false }: { task: Task; on
             {task.repeat && !task.done && <Icon name="repeat" size={14} color={t.faint} />}
           </View>
 
-          {!task.done && tp?.deadline !== undefined && <CountdownPill to={tp.deadline} />}
-
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {!task.done && tp && <StatusPill status={tp.status} />}
+          <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 8, rowGap: 4, flexWrap: 'wrap' }}>
+            {!task.done && tp?.deadline !== undefined && <CountdownPill to={tp.deadline} />}
+            {/* No pill means on track; a line below explains anything more than "Tight". */}
+            {!task.done && tp && !issue && !['ok', 'no-deadline'].includes(tp.status) && <StatusPill status={tp.status} />}
             <Text style={{ color: over && !task.done ? t.warn : t.sub, fontSize: 13, fontVariant: ['tabular-nums'] }}>
               {running
                 ? `${stopwatch(logged, settings.showSeconds !== false)} / ${duration(task.estimateMin)}`

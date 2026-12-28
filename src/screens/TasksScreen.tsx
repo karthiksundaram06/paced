@@ -8,7 +8,7 @@ import { paceText, realPace } from '../pace';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
 import type { Project, Task } from '../types';
-import { blend, Card, ChipGroup, Collapse, Empty, Icon, Muted, RoundButton, StatusPill } from '../ui';
+import { blend, Card, ChipGroup, Collapse, Empty, Icon, Muted, Progress, RoundButton, StatusPill } from '../ui';
 
 export function TasksScreen({
   onOpenTask,
@@ -96,7 +96,7 @@ export function TasksScreen({
                     <Text style={{ color: t.text, fontSize: 18, fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>
                       {g.project.name}
                     </Text>
-                    {pp && pp.openTasks > 0 && <StatusPill status={pp.status} compact />}
+                    {pp && pp.openTasks > 0 && !['ok', 'no-deadline'].includes(pp.status) && <StatusPill status={pp.status} />}
                     <View style={{ flex: 1 }} />
                     {!showDone && <RoundButton icon="add" size={30} onPress={() => onNewTask(g.project!.id)} color={g.project.color} />}
                   </View>
@@ -108,6 +108,9 @@ export function TasksScreen({
                           (pp.projectedFinish ? ` · done ${when(pp.projectedFinish, now)}` : '') +
                           (pp.deadline ? ` · due ${when(pp.deadline, now)}` : pp.suggestedDeadline ? ` · aim for ${when(pp.suggestedDeadline, now)}` : '')}
                     </Text>
+                  )}
+                  {pp && !showDone && pp.openTasks > 0 && pp.loggedMin > 0 && (
+                    <Progress value={pp.totalEstimateMin ? pp.loggedMin / pp.totalEstimateMin : 0} color={g.project.color} />
                   )}
                 </Pressable>
               ) : (

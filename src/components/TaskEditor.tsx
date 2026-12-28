@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
-import { clock, duration, longDate, when } from '../format';
+import { clock, duration, longDate, when, whenIn } from '../format';
 import { addDays, buildPlan, loggedSecNow, startOfDay } from '../scheduler';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
@@ -180,7 +180,7 @@ export function TaskEditor({
               : preview.tp.remainingMin > 0
                 ? `${duration(preview.tp.remainingMin)} of work`
                 : 'No work left on the estimate'}
-            {preview.tp.projectedFinish && preview.tp.remainingMin > 0 ? `, done ${when(preview.tp.projectedFinish, now)}` : ''}
+            {preview.tp.projectedFinish && preview.tp.remainingMin > 0 ? `, done ${whenIn(preview.tp.projectedFinish, now)}` : ''}
           </Text>
           {preview.tp.suggestedDeadline && (
             <Text style={{ color: t.text, fontSize: 15 }}>
@@ -195,14 +195,14 @@ export function TaskEditor({
           )}
           {task?.notBefore !== undefined && task.notBefore > now && !task.done && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Text style={{ color: t.text, fontSize: 15, flex: 1 }}>Put off until {when(task.notBefore, now).toLowerCase()}</Text>
+              <Text style={{ color: t.text, fontSize: 15, flex: 1 }}>Put off until {whenIn(task.notBefore, now)}</Text>
               <Answers options={[{ label: 'Plan it now', onPress: () => store.updateTask(task.id, { notBefore: undefined }) }]} />
             </View>
           )}
           {!!line?.text && preview.tp.deadline !== undefined && !preview.tp.overrun && <Text style={{ color: t.sub, fontSize: 13 }}>{line.text}</Text>}
           {preview.tp.blocks.length > 0 && (
             <Text style={{ color: t.sub, fontSize: 13 }}>
-              {preview.tp.blocks.length} work block{preview.tp.blocks.length > 1 ? 's' : ''}, first {when(preview.tp.blocks[0].start, now)}
+              {preview.tp.blocks.length} work block{preview.tp.blocks.length > 1 ? 's' : ''}, first {whenIn(preview.tp.blocks[0].start, now)}
             </Text>
           )}
           {preview.tp.suggestedDeadline && !deadline && (

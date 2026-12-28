@@ -8,16 +8,16 @@ import { CountdownBig, CountdownText } from '../components/Countdown';
 import { Screen } from '../components/Screen';
 import { Answers, MoreTime } from '../components/MoreTime';
 import { NextStep } from '../components/Steps';
-import { deadlineLine } from '../components/TaskRow';
-import { clock, duration, longDate, relative, stopwatch, when } from '../format';
+import { deadlineLine, taskIssue } from '../components/TaskRow';
+import { clock, duration, longDate, relative, stopwatch, when, whenIn } from '../format';
 import { longSession, putOffChoices } from '../pace';
 import { nextStep, stepsDone } from '../repeat';
 import { addDays, loggedSecNow, MIN, startOfDay, trackedTodaySec } from '../scheduler';
 import { IS_WEB, useStore } from '../store';
 import { flipProps } from '../flip';
 import { useTheme } from '../theme';
-import type { Task } from '../types';
-import { Button, Card, Collapse, Empty, FloatingBar, Icon, Muted, Progress, RollText, RoundButton, SectionTitle, SlideIn, StatusPill } from '../ui';
+import type { Project, Task } from '../types';
+import { Button, Card, Collapse, Empty, FloatingBar, Icon, Muted, Progress, RollText, RoundButton, SectionTitle, SlideIn } from '../ui';
 
 type AgendaItem =
   | { kind: 'event'; start: number; end: number; title: string; color?: string }
@@ -25,10 +25,12 @@ type AgendaItem =
 
 export function TodayScreen({
   onOpenTask,
+  onOpenProject,
   onNewTask,
   onOpenGuide,
 }: {
   onOpenTask: (t: Task) => void;
+  onOpenProject: (p: Project) => void;
   onNewTask: () => void;
   onOpenGuide: () => void;
 }) {
@@ -87,15 +89,19 @@ export function TodayScreen({
   const forgotten = isRunning && longSession(timer, now);
   const elapsedMin = timer ? (now - timer.startedAt) / MIN : 0;
   const workedToday = tasks.reduce((m, x) => m + trackedTodaySec(x, timer, now), 0) / 60;
+  const limit = s.settings.dailyMaxMin;
+  const over = limit > 0 ? plannedToday + workedToday - limit : 0;
+  const todayNote = over >= 5 ? `${duration(over)} over your limit` : workedToday >= 1 ? `${duration(workedToday)} done` : limit > 0 ? `of ${duration(limit)} at most` : ' ';
   const todayDone = !!nextBlock && nextBlock.start >= dayEnd && workedToday >= 5;
 
   const later = nextTask ? putOffChoices(now, s.settings, plan.tasks[nextTask.id]?.deadline) : [];
 
-  // Every open deadline, tasks and projects, soonest (or overdue) first.
-  type DeadlineItem = { key: string; title: string; deadline: number; color: string; detail: string; status: import('../types').RiskStatus; open: () => void };
+  // Every open deadline, tasks and projects, soonest (or overdue) first. The one in the big card above isn't repeated.
+  const shownId = (activeTask ?? nextTask)?.id;
+  type DeadlineItem = { key: string; title: string; deadline: number; color: string; detail: string; open: () => void };
   const deadlines: DeadlineItem[] = [
     ...tasks
-      .filter((x) => !x.done && plan.tasks[x.id]?.deadline !== undefined)
+      .filter((x) => !x.done && x.id !== shownId && plan.tasks[x.id]?.deadline !== undefined)
       .map((x) => {
         const tp = plan.tasks[x.id];
         return {
@@ -103,8 +109,7 @@ export function TodayScreen({
           title: x.title,
           deadline: tp.deadline!,
           color: projectColor(x),
-          detail: `Due ${when(tp.deadline!, now)} · ${duration(tp.remainingMin)} of work left`,
-          status: tp.status,
+          detail: `${when(tp.deadline!, now)} · ${duration(tp.remainingMin)} left`,
           open: () => onOpenTask(x),
         };
       }),
@@ -114,16 +119,21 @@ export function TodayScreen({
         const pp = plan.projects[p.id];
         return {
           key: `p-${p.id}`,
-          title: `${p.name} (project)`,
+          title: p.name,
           deadline: p.deadline!,
           color: p.color,
-          detail: `Due ${when(p.deadline!, now)} · ${duration(pp.remainingMin)} left in ${pp.openTasks} task${pp.openTasks > 1 ? 's' : ''}`,
-          status: pp.status,
-          open: () => {},
+          detail: `${when(p.deadline!, now)} · project, ${duration(pp.remainingMin)} left`,
+          open: () => onOpenProject(p),
         };
       }),
   ].sort((a, b) => a.deadline - b.deadline);
-  const atRisk = tasks.filter((x) => !x.done && ['late', 'overdue', 'unscheduled'].includes(plan.tasks[x.id]?.status));
+  const [allDeadlines, setAllDeadlines] = useState(false);
+  const FEW = 5;
+  // Won't fit, or slipping. Overdue tasks and used-up estimates have their own cards.
+  const attention = tasks
+    .filter((x) => !x.done && x.id !== shownId && ['late', 'unscheduled', 'behind'].includes(plan.tasks[x.id]?.status))
+    .sort((a, b) => (plan.tasks[a.id]?.deadline ?? Infinity) - (plan.tasks[b.id]?.deadline ?? Infinity));
+  const clearBy = Object.values(plan.tasks).reduce((m, p) => (p.status !== 'done' ? Math.max(m, p.projectedFinish ?? 0) : m), 0);
   const overdue = tasks
     .filter((x) => !x.done && plan.tasks[x.id]?.status === 'overdue')
     .sort((a, b) => (plan.tasks[a.id]?.deadline ?? 0) - (plan.tasks[b.id]?.deadline ?? 0));
@@ -203,7 +213,7 @@ export function TodayScreen({
                   <Text numberOfLines={1} style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>
                     {x.title}
                   </Text>
-                  <Text style={{ color: t.sub, fontSize: 12 }}>was due {when(plan.tasks[x.id]?.deadline ?? now, now)}</Text>
+                  <Text style={{ color: t.sub, fontSize: 12 }}>was due {whenIn(plan.tasks[x.id]?.deadline ?? now, now)}</Text>
                 </Pressable>
                 <Pressable
                   onPress={() => s.setDone(x.id, true)}
@@ -336,7 +346,7 @@ export function TodayScreen({
                   label: c.label,
                   onPress: () => {
                     setPutOff(null);
-                    setUndo({ id: nextTask.id, text: `${nextTask.title}: ${when(c.until, now).toLowerCase()}`, before: nextTask.notBefore });
+                    setUndo({ id: nextTask.id, text: `${nextTask.title}: ${whenIn(c.until, now)}`, before: nextTask.notBefore });
                     s.updateTask(nextTask.id, { notBefore: c.until });
                   },
                 }))}
@@ -346,7 +356,7 @@ export function TodayScreen({
               <Text style={{ color: t.text, fontSize: 20, fontWeight: '800' }}>{nextTask.title}</Text>
             </Pressable>
             <Muted>
-              {when(nextBlock.start, now)}–{clock(nextBlock.end)} · {duration((nextBlock.end - nextBlock.start) / MIN)} block ·{' '}
+              {when(nextBlock.start, now)}–{clock(nextBlock.end)} ·{' '}
               {plan.tasks[nextTask.id]?.overrun ? 'a guess' : `${duration(plan.tasks[nextTask.id]?.remainingMin ?? 0)} left in total`}
             </Muted>
             {plan.tasks[nextTask.id]?.overrun ? (
@@ -354,13 +364,15 @@ export function TodayScreen({
                 <Text style={{ color: t.warn, fontWeight: '600' }}>Used its {duration(nextTask.estimateMin)}. How much longer does it need?</Text>
                 <MoreTime onMore={(m) => s.needsMore(nextTask.id, m)} onDone={() => s.setDone(nextTask.id, true)} />
               </View>
-            ) : (
+            ) : !['ok', 'no-deadline'].includes(plan.tasks[nextTask.id]?.status) ? (
               <Muted style={{ fontSize: 13 }}>{deadlineLine(nextTask, plan.tasks[nextTask.id], now).text}</Muted>
-            )}
+            ) : null}
             {nextStep(nextTask) && (
               <NextStep step={nextStep(nextTask)!} count={stepsDone(nextTask)!} onTick={() => s.tickStep(nextTask.id, nextStep(nextTask)!.id)} />
             )}
-            {plan.tasks[nextTask.id]?.deadline !== undefined && <CountdownBig to={plan.tasks[nextTask.id].deadline!} />}
+            {plan.tasks[nextTask.id]?.deadline !== undefined && (
+              <CountdownBig to={plan.tasks[nextTask.id].deadline!} label={`Due ${whenIn(plan.tasks[nextTask.id].deadline!, now)}`} />
+            )}
             <Button title="Start timer" icon="play" onPress={() => s.startTimer(nextTask.id)} style={{ marginTop: 4 }} />
           </Card>
         ) : (
@@ -371,22 +383,41 @@ export function TodayScreen({
         )}
         </SlideIn>
 
+        {attention.length > 0 && (
+          <Card style={{ padding: 0, overflow: 'hidden' }}>
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 }}>
+              <Icon name="alert-circle" color={t.warn} size={18} />
+              <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>Needs attention</Text>
+            </View>
+            {attention.slice(0, 3).map((x, i) => (
+              <Pressable
+                key={x.id}
+                onPress={() => onOpenTask(x)}
+                accessibilityLabel={`Open ${x.title}`}
+                style={{ paddingHorizontal: 14, paddingVertical: 10, gap: 2, borderTopWidth: i ? 0.5 : 0, borderTopColor: t.border }}
+              >
+                <Text style={{ color: t.text, fontWeight: '600', fontSize: 15 }} numberOfLines={1}>
+                  {x.title}
+                </Text>
+                <Text style={{ color: plan.tasks[x.id].status === 'behind' ? t.warn : t.danger, fontSize: 13 }}>{taskIssue(x, plan.tasks[x.id], now)}</Text>
+              </Pressable>
+            ))}
+            {attention.length > 3 && <Muted style={{ fontSize: 13, paddingHorizontal: 14, paddingBottom: 12 }}>and {attention.length - 3} more in Tasks</Muted>}
+          </Card>
+        )}
+
         {/* Load summary */}
         {remainingTotal > 0 && (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Card style={{ flex: 1, padding: 14 }}>
               <Muted style={{ fontSize: 12 }}>Planned today</Muted>
               <RollText lineHeight={26} style={{ color: t.text, fontSize: 20, fontWeight: '600' }}>{duration(plannedToday)}</RollText>
+              <Muted style={{ fontSize: 12 }}>{todayNote}</Muted>
             </Card>
             <Card style={{ flex: 1, padding: 14 }}>
               <Muted style={{ fontSize: 12 }}>Work left</Muted>
               <RollText lineHeight={26} style={{ color: t.text, fontSize: 20, fontWeight: '600' }}>{duration(remainingTotal)}</RollText>
-            </Card>
-            <Card style={{ flex: 1, padding: 14 }}>
-              <Muted style={{ fontSize: 12 }}>At risk</Muted>
-              <RollText lineHeight={26} style={{ color: atRisk.length ? t.danger : t.ok, fontSize: 20, fontWeight: '600' }}>
-                {String(atRisk.length)}
-              </RollText>
+              <Muted style={{ fontSize: 12 }}>{clearBy > 0 ? `all done ${whenIn(clearBy, now).replace(/ \d\d:\d\d$/, '')}` : ' '}</Muted>
             </Card>
           </View>
         )}
@@ -464,26 +495,34 @@ export function TodayScreen({
         {/* Deadlines */}
         {deadlines.length > 0 && (
           <>
-            <SectionTitle>Deadline countdowns</SectionTitle>
+            <SectionTitle>Other deadlines</SectionTitle>
             <Card style={{ padding: 0, overflow: 'hidden' }}>
-              {deadlines.map((d, i) => (
+              {(allDeadlines || deadlines.length <= FEW + 1 ? deadlines : deadlines.slice(0, FEW)).map((d, i) => (
                 <Pressable
                   key={d.key}
                   {...flipProps(d.key)}
                   onPress={d.open}
-                  style={{ padding: 14, gap: 6, borderTopWidth: i ? 0.5 : 0, borderTopColor: t.border }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 11, borderTopWidth: i ? 0.5 : 0, borderTopColor: t.border }}
                 >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: d.color }} />
-                    <Text style={{ color: t.text, fontWeight: '700', flex: 1 }} numberOfLines={1}>
+                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: d.color }} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={{ color: t.text, fontWeight: '600', fontSize: 15 }} numberOfLines={2}>
                       {d.title}
                     </Text>
-                    <StatusPill status={d.status} />
+                    <Muted style={{ fontSize: 13 }}>{d.detail}</Muted>
                   </View>
-                  <CountdownBig to={d.deadline} label={false} style={{ fontSize: 26 }} />
-                  <Muted style={{ fontSize: 13 }}>{d.detail}</Muted>
+                  <CountdownBig to={d.deadline} label={false} style={{ fontSize: 15 }} />
                 </Pressable>
               ))}
+              {deadlines.length > FEW + 1 && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setAllDeadlines((v) => !v)}
+                  style={{ padding: 13, alignItems: 'center', borderTopWidth: 0.5, borderTopColor: t.border }}
+                >
+                  <Text style={{ color: t.accent, fontWeight: '700', fontSize: 14 }}>{allDeadlines ? 'Show fewer' : `Show all ${deadlines.length}`}</Text>
+                </Pressable>
+              )}
             </Card>
           </>
         )}

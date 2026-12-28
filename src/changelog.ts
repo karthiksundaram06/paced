@@ -27,6 +27,8 @@ export const RELEASES: Release[] = [
       'Steps inside a task: the next one shows on Today and can be ticked off there.',
       'Repeating tasks (daily, weekdays, weekly, every 2 weeks, monthly): tick one off and the next appears with its new deadline.',
       'Shorter task form: steps, repeat, priority and notes are folded away until you need them.',
+      'Three tabs instead of four: Plan has moved into Today (what needs attention, and the week strip for each day), Tasks (projects) and Settings (calendar).',
+      'Calmer Today and Tasks: compact deadlines that don’t repeat the big card, and a status only when something is up. No status means on track.',
     ],
   },
   {

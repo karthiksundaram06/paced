@@ -222,6 +222,12 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
               'Adds your deadlines to a separate "Paced" calendar, with alerts',
               <Switch value={settings.writeToCalendar} onValueChange={(v) => updateSettings({ writeToCalendar: v })} trackColor={{ true: t.accent }} />
             )}
+            {settings.writeToCalendar && (
+              <>
+                {!!s.sync.lastError && <Text style={{ color: t.danger, fontSize: 13 }}>{s.sync.lastError}</Text>}
+                <Button title={s.syncing ? 'Updating…' : 'Update calendar now'} kind="secondary" icon="sync" disabled={s.syncing} onPress={s.syncNow} />
+              </>
+            )}
             {settings.writeToCalendar &&
               row(
                 'Work blocks too',

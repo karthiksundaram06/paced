@@ -6,7 +6,6 @@ import { ProjectEditor } from './src/components/ProjectEditor';
 import { ShortcutGuide } from './src/components/ShortcutGuide';
 import { SideNav, useNavLayout } from './src/components/SideNav';
 import { TaskEditor } from './src/components/TaskEditor';
-import { PlanScreen } from './src/screens/PlanScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TasksScreen } from './src/screens/TasksScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
@@ -15,12 +14,11 @@ import { AccentContext, AppearanceContext, useTheme } from './src/theme';
 import type { Project, Task } from './src/types';
 import { Icon, type IconName } from './src/ui';
 
-type Tab = 'today' | 'tasks' | 'plan' | 'settings';
+type Tab = 'today' | 'tasks' | 'settings';
 
 const TABS: { key: Tab; label: string; icon: IconName; iconActive: IconName }[] = [
   { key: 'today', label: 'Today', icon: 'today-outline', iconActive: 'today' },
   { key: 'tasks', label: 'Tasks', icon: 'checkbox-outline', iconActive: 'checkbox' },
-  { key: 'plan', label: 'Plan', icon: 'calendar-outline', iconActive: 'calendar' },
   { key: 'settings', label: 'Settings', icon: 'settings-outline', iconActive: 'settings' },
 ];
 
@@ -70,18 +68,18 @@ function Main() {
   const editingTask = taskEditor?.task ? tasks.find((x) => x.id === taskEditor.task!.id) ?? null : null;
 
   const side = nav !== 'bottom';
-  const badgeOf = (key: Tab) => (key === 'plan' && atRisk > 0 ? t.danger : key === 'today' && !!timer && tab !== 'today' ? t.ok : false);
+  // A dot on Today while you're elsewhere: green for a running timer, red when a deadline is at risk.
+  const badgeOf = (key: Tab) => (key !== 'today' || tab === 'today' ? false : timer ? t.ok : atRisk > 0 ? t.danger : false);
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, flexDirection: side ? 'row' : 'column' }}>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
       {side && <SideNav layout={nav} items={TABS.map((x) => ({ ...x, badge: badgeOf(x.key) }))} active={tab} onSelect={(k) => setTab(k as Tab)} />}
       <View style={{ flex: 1 }}>
-        {tab === 'today' && <TodayScreen onOpenTask={openTask} onNewTask={() => newTask()} onOpenGuide={openGuide} />}
+        {tab === 'today' && <TodayScreen onOpenTask={openTask} onOpenProject={openProject} onNewTask={() => newTask()} onOpenGuide={openGuide} />}
         {tab === 'tasks' && (
           <TasksScreen onOpenTask={openTask} onNewTask={newTask} onOpenProject={openProject} onNewProject={() => setProjectEditor({ project: null })} />
         )}
-        {tab === 'plan' && <PlanScreen onOpenTask={openTask} onOpenProject={openProject} onOpenGuide={openGuide} />}
         {tab === 'settings' && <SettingsScreen onOpenGuide={openGuide} />}
       </View>
 
@@ -97,7 +95,7 @@ function Main() {
       >
         {TABS.map((x) => {
           const active = tab === x.key;
-          const badge = (x.key === 'plan' && atRisk > 0) || (x.key === 'today' && !!timer && tab !== 'today');
+          const badge = badgeOf(x.key);
           return (
             <Pressable key={x.key} onPress={() => setTab(x.key)} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
               <View>
@@ -111,7 +109,7 @@ function Main() {
                       width: 9,
                       height: 9,
                       borderRadius: 5,
-                      backgroundColor: x.key === 'plan' ? t.danger : t.ok,
+                      backgroundColor: badge,
                     }}
                   />
                 )}

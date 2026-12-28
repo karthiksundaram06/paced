@@ -79,7 +79,7 @@ export function CountdownText({ to, style }: { to: number; style?: TextStyle }) 
 }
 
 /** Large ticking number for cards. */
-export function CountdownBig({ to, style, label = true }: { to: number; style?: TextStyle; label?: boolean }) {
+export function CountdownBig({ to, style, label = true }: { to: number; style?: TextStyle; label?: boolean | string }) {
   const t = useTheme();
   const now = useSecondTick();
   const sec = useShowSeconds();
@@ -88,7 +88,7 @@ export function CountdownBig({ to, style, label = true }: { to: number; style?: 
   return (
     <View>
       {label && (
-        <Text style={{ color: t.sub, fontSize: 12, fontWeight: '600' }}>{left > 0 ? 'Time left' : 'Overdue by'}</Text>
+        <Text style={{ color: t.sub, fontSize: 13, fontWeight: '600' }}>{left <= 0 ? 'Overdue by' : typeof label === 'string' ? label : 'Time left'}</Text>
       )}
       <Text style={[{ color, fontSize: 22, fontWeight: '600', fontVariant: ['tabular-nums'] }, blend() as TextStyle, style]}>{countdownText(left, sec)}</Text>
     </View>
