@@ -13,6 +13,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: 7,
+    date: '2026-12-28',
+    notes: [
+      'An honest plan: a task that uses up its estimate keeps getting time and asks how much longer it needs, instead of dropping out as "On track".',
+      'Once today’s share of a task is done, Paced leaves it alone until tomorrow.',
+      'Most work in a day (Settings → When you work, 5 h to start with) and a free lunch break. Deadlines that need more than that show as At risk early.',
+      'Paced tells you when you fall behind on a task, and how much a day gets it done.',
+      'A timer left running for over 3 h asks how much of it was work.',
+    ],
+  },
+  {
     version: 6,
     date: '2026-12-14',
     notes: [

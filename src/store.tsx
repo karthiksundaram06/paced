@@ -6,7 +6,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AppState, Platform } from 'react-native';
 import * as CalendarApi from './calendar';
 import { setMotionPref } from './ui';
-import { buildPlan, loggedSecNow, planSignature } from './scheduler';
+import { editTask, trackTime, withBase } from './pace';
+import { buildPlan, loggedSecNow, planSignature, sessionSec } from './scheduler';
 import { busyKey, buildSyncEvents, dedupeBusy, looksAllDay, parseBusyText, parseShortcutReturn, shortcutUrl } from './shortcutBridge';
 import { withThemeNote } from './widgetTheme';
 import {
@@ -80,6 +81,12 @@ export interface Store {
   startTimer: (taskId: string) => void;
   stopTimer: () => void;
   dismissPaused: () => void;
+  /** The timer was left running: log this much of it instead, and stop it. */
+  fixTimer: (min: number) => void;
+  /** The long session was all work: count it and keep going. */
+  keepTimer: () => void;
+  /** The estimate is used up: this much is still to do. */
+  needsMore: (taskId: string, min: number) => void;
 
   updateSettings: (patch: Partial<Settings>) => void;
   connectCalendar: () => Promise<boolean>;
@@ -174,7 +181,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const data = JSON.parse(raw) as Partial<Persisted>;
     lastSavedRef.current = raw;
     // Deleted tasks are kept for 30 days.
-    setTasks((data.tasks ?? []).filter((x) => !x.deletedAt || Date.now() - x.deletedAt < 30 * 24 * 3600_000));
+    setTasks(withBase((data.tasks ?? []).filter((x) => !x.deletedAt || Date.now() - x.deletedAt < 30 * 24 * 3600_000), Date.now()));
     setProjects(data.projects ?? []);
     setSettings({ ...DEFAULT_SETTINGS, ...(data.settings ?? {}) });
     setTimer(data.timer ?? null);
@@ -408,7 +415,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const m = mergeSnapshot({ tasks: cur.allTasks, projects: cur.projects, settings: cur.settings, settingsAt: cur.settingsAt, tombstones: cur.tombstones }, snap);
     const before = new Set(cur.allTasks.map((x) => x.id));
     if (m.changed) {
-      setTasks(m.tasks);
+      setTasks(withBase(m.tasks, Date.now()));
       setProjects(m.projects);
       setSettings(m.settings);
       setSettingsAt(m.settingsAt);
@@ -484,7 +491,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     try {
       const data = JSON.parse(json);
       if (data?.app !== 'paced' || !Array.isArray(data.tasks)) return { ok: false, message: "That file isn't a Paced backup." };
-      setTasksS(() => data.tasks);
+      setTasksS(() => withBase(data.tasks, Date.now()));
       setProjectsS(() => (Array.isArray(data.projects) ? data.projects : []));
       setSettings((x) => ({ ...DEFAULT_SETTINGS, ...data.settings, shortcutReady: x.shortcutReady }));
       setTimer(null);
@@ -614,19 +621,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   /* ---- tasks ---- */
   const commitTimer = (t: Task[], tm: RunningTimer | null, at: number): Task[] => {
     if (!tm) return t;
-    return t.map((x) => (x.id === tm.taskId ? { ...x, loggedSec: loggedSecNow(x, tm, at) } : x));
+    const sec = sessionSec(tm, at);
+    return t.map((x) => (x.id === tm.taskId ? trackTime(x, sec, at, tm.startedAt + sec * 1000) : x));
   };
 
   const addTask: Store['addTask'] = (t) => {
     const id = newId();
-    setTasksS((xs) => [...xs, { ...t, id, createdAt: Date.now(), loggedSec: 0, done: false }]);
+    const at = Date.now();
+    setTasksS((xs) => [...xs, { ...t, id, createdAt: at, loggedSec: 0, done: false, base: { at, min: 0 } }]);
     bump();
     return id;
   };
 
   const updateTask: Store['updateTask'] = (id, patch) => {
-    setTasksS((xs) => xs.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+    const at = Date.now();
+    setTasksS((xs) => xs.map((x) => (x.id === id ? editTask(x, patch, at) : x)));
     bump();
+  };
+
+  const needsMore: Store['needsMore'] = (id, min) => {
+    const task = ref.current.tasks.find((x) => x.id === id);
+    if (task) updateTask(id, { estimateMin: Math.ceil(loggedSecNow(task, ref.current.timer, Date.now()) / 60) + min });
   };
 
   /** Moves the task to Deleted (restorable). */
@@ -668,7 +683,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addLogged: Store['addLogged'] = (id, deltaMin) => {
-    setTasksS((xs) => xs.map((x) => (x.id === id ? { ...x, loggedSec: Math.max(0, x.loggedSec + deltaMin * 60) } : x)));
+    const at = Date.now();
+    setTasksS((xs) => xs.map((x) => (x.id === id ? trackTime(x, deltaMin * 60, at) : x)));
     bump();
   };
 
@@ -724,6 +740,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     // Re-plan (native auto-sync), but a pause alone isn't worth bouncing to Shortcuts on the web.
     setSyncTrigger((n) => n + 1);
+  };
+
+  const fixTimer: Store['fixTimer'] = (min) => {
+    const at = Date.now();
+    const tm = ref.current.timer;
+    if (!tm) return;
+    const sec = min * 60;
+    setTasksS((xs) => xs.map((x) => (x.id === tm.taskId ? trackTime(x, sec, at, Math.min(at, tm.startedAt + sec * 1000)) : x)));
+    setTimer(null);
+    setPaused(tm.taskId);
+    setNow(at);
+    bump();
+  };
+  const keepTimer: Store['keepTimer'] = () => {
+    const at = Date.now();
+    setTimer((tm) => (tm ? { ...tm, okSec: Math.round((at - tm.startedAt) / 1000) } : tm));
+    setNow(at);
   };
 
   /* ---- settings ---- */
@@ -782,6 +815,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     startTimer,
     stopTimer,
     dismissPaused: () => setPaused(null),
+    fixTimer,
+    keepTimer,
+    needsMore,
     updateSettings,
     connectCalendar,
     refreshBusy,

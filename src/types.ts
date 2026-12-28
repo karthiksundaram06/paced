@@ -23,11 +23,17 @@ export interface Task {
   createdAt: number;
   deletedAt?: number; // in Deleted (Tasks tab) until restored or 30 days pass
   updatedAt?: number; // last change on any device (for iCloud Drive sync)
+  /** Time tracked on one day (the latest one worked on), so today's share can be finished for today. */
+  today?: { day: string; sec: number };
+  /** When the current estimate and deadline were set, and the minutes tracked by then: the pace is measured from here. */
+  base?: { at: number; min: number };
 }
 
 export interface RunningTimer {
   taskId: string;
   startedAt: number; // epoch ms
+  /** You confirmed this much of a long session was really work; more than 3 h beyond it asks again. */
+  okSec?: number;
 }
 
 export interface Settings {
@@ -43,6 +49,8 @@ export interface Settings {
   spreadWork: boolean;
   maxChunkMin: number; // split work into blocks of at most this
   breakMin: number; // gap after each block
+  dailyMaxMin: number; // most work to plan on one day (0 = no limit)
+  lunchBreak: boolean; // keep 12:30–13:15 free
   bufferPct: number; // safety margin added to suggested deadlines
   horizonDays: number; // how far ahead to plan
   busyCalendarIds: string[] | null; // null = every calendar except Paced's own
@@ -88,8 +96,12 @@ export interface WorkBlock {
   end: number;
 }
 
-/** overdue: the deadline has passed and the task isn't done. Paced stops planning it until you finish it or move the deadline. */
-export type RiskStatus = 'done' | 'ok' | 'tight' | 'late' | 'overdue' | 'unscheduled' | 'no-deadline';
+/**
+ * overdue: the deadline has passed and the task isn't done. Paced stops planning it until you finish it or move the deadline.
+ * overrun: the estimate is used up but the task isn't done. Paced plans a bit more until you say how much longer.
+ * behind: less done than an even pace needed by now; it still fits, with more work per day.
+ */
+export type RiskStatus = 'done' | 'ok' | 'behind' | 'tight' | 'overrun' | 'late' | 'overdue' | 'unscheduled' | 'no-deadline';
 
 export interface TaskPlan {
   taskId: string;
@@ -102,6 +114,11 @@ export interface TaskPlan {
   slackMin?: number; // deadline - projected finish
   spareMin?: number; // free time still unplanned before the deadline
   unscheduledMin: number; // work that didn't fit inside the planning horizon
+  overrun?: boolean; // the estimate is used up: remainingMin is Paced's guess
+  shareDone?: boolean; // today's part is finished; the rest is planned from tomorrow
+  behindMin?: number; // how far behind an even pace
+  perDayMin?: number; // work per day needed from now on (with behindMin)
+  overLimitMin?: number; // work that only fits by going over the daily limit
   status: RiskStatus;
 }
 
@@ -135,6 +152,8 @@ export const DEFAULT_SETTINGS: Settings = {
   spreadWork: true,
   maxChunkMin: 90,
   breakMin: 10,
+  dailyMaxMin: 300,
+  lunchBreak: true,
   bufferPct: 20,
   horizonDays: 28,
   busyCalendarIds: null,

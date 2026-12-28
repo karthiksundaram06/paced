@@ -38,8 +38,8 @@ export function WeekStrip({ selected, onSelect }: { selected: number; onSelect: 
         .filter((b) => b.start >= day && b.start < next)
         .reduce((m, b) => m + (b.end - b.start) / MIN, 0);
       const from = Math.max(day, now);
-      const freeMin =
-        next <= now ? 0 : freeIntervals(busy, settings, from, next).reduce((m, f) => m + (f.end - f.start) / MIN, 0);
+      const hours = next <= now ? 0 : freeIntervals(busy, settings, from, next).reduce((m, f) => m + (f.end - f.start) / MIN, 0);
+      const freeMin = settings.dailyMaxMin > 0 ? Math.min(hours, settings.dailyMaxMin) : hours; // a day is full at your daily limit
       const deadlines =
         tasks.filter((x) => !x.done && plan.tasks[x.id]?.deadline !== undefined && plan.tasks[x.id].deadline! >= day && plan.tasks[x.id].deadline! < next).length +
         projects.filter((p) => p.deadline !== undefined && p.deadline >= day && p.deadline < next && (plan.projects[p.id]?.openTasks ?? 0) > 0).length;

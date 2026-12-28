@@ -271,6 +271,16 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
           <DateTimeInput value={timeValue(settings.dayEndMin)} mode="time" onChange={(ms) => updateSettings({ dayEndMin: fromDate(ms) })} />
         )}
         <View>
+          <Text style={{ color: t.text, fontSize: 16 }}>Most work in a day</Text>
+          <Muted style={{ fontSize: 13, marginTop: 2 }}>Paced plans up to this, and tells you when a deadline needs more.</Muted>
+          {chips([180, 240, 300, 360, 480, 0], settings.dailyMaxMin, (v) => updateSettings({ dailyMaxMin: v }), (v) => (v ? duration(v) : 'No limit'))}
+        </View>
+        {row(
+          'Lunch break',
+          'Keeps 12:30–13:15 free',
+          <Switch value={settings.lunchBreak} onValueChange={(v) => updateSettings({ lunchBreak: v })} trackColor={{ true: t.accent }} />
+        )}
+        <View>
           <Text style={{ color: t.text, fontSize: 16 }}>Work days</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
             {[1, 2, 3, 4, 5, 6, 0].map((d) => {
@@ -393,9 +403,10 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
       <SectionTitle>How Paced plans</SectionTitle>
       <Card>
         <Muted style={{ lineHeight: 20 }}>
-          Paced takes your free time (working hours minus calendar events) and fills it with your tasks, earliest deadline first (spread evenly over the days before each deadline, if that's on), using
-          the time each task has left: your estimate minus what the timer has tracked. That gives every task a finish time. Tasks with a
-          deadline show whether they'll make it and the latest time you can start. Tasks without one get a suggested deadline: the
+          Paced takes your free time (working hours minus calendar events and lunch, up to your daily limit) and fills it with your tasks, earliest deadline first (spread evenly over the days before each deadline, if that's on), using
+          the time each task has left: your estimate minus what the timer has tracked. Once today's share of a task is done, the rest waits
+          for tomorrow. Tasks with a deadline show whether they'll make it, when they fall behind, and the latest time you can start. A task
+          that uses up its estimate keeps getting time until you say how much longer it needs. Tasks without a deadline get a suggested one: the
           finish time plus a safety margin. Whenever your calendar or tasks change, the plan reshuffles and your "Paced" calendar is
           rewritten.
         </Muted>

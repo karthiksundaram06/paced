@@ -6,9 +6,11 @@ import { TodayMark } from '../components/TodayMark';
 import { WeekStrip } from '../components/WeekStrip';
 import { CountdownBig, CountdownText } from '../components/Countdown';
 import { Screen } from '../components/Screen';
+import { Answers, MoreTime } from '../components/MoreTime';
 import { deadlineLine } from '../components/TaskRow';
 import { clock, duration, longDate, relative, stopwatch, when } from '../format';
-import { addDays, loggedSecNow, MIN, startOfDay } from '../scheduler';
+import { longSession } from '../pace';
+import { addDays, loggedSecNow, MIN, startOfDay, trackedTodaySec } from '../scheduler';
 import { IS_WEB, useStore } from '../store';
 import { flipProps } from '../flip';
 import { useTheme } from '../theme';
@@ -76,6 +78,13 @@ export function TodayScreen({
   const isRunning = !!runningTask;
   const nextBlock = plan.blocks.find((b) => b.end > now && taskById.has(b.taskId));
   const nextTask = nextBlock ? taskById.get(nextBlock.taskId) : undefined;
+
+  // Out of estimate but not done: Paced asks how much longer (in the card itself when it's the current or next task).
+  const overruns = tasks.filter((x) => plan.tasks[x.id]?.overrun && x.id !== activeTask?.id && (!!activeTask || x.id !== nextTask?.id));
+  const forgotten = isRunning && longSession(timer, now);
+  const elapsedMin = timer ? (now - timer.startedAt) / MIN : 0;
+  const workedToday = tasks.reduce((m, x) => m + trackedTodaySec(x, timer, now), 0) / 60;
+  const todayDone = !!nextBlock && nextBlock.start >= dayEnd && workedToday >= 5;
 
   // Every open deadline, tasks and projects, soonest (or overdue) first.
   type DeadlineItem = { key: string; title: string; deadline: number; color: string; detail: string; status: import('../types').RiskStatus; open: () => void };
@@ -206,6 +215,18 @@ export function TodayScreen({
           </Card>
         )}
 
+        {overruns.slice(0, 2).map((x) => (
+          <Card key={x.id} style={{ gap: 10, borderWidth: 1, borderColor: t.warn + '55' }}>
+            <Pressable onPress={() => onOpenTask(x)} accessibilityLabel={`Open ${x.title}`} style={{ gap: 2 }}>
+              <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }} numberOfLines={2}>
+                {x.title}
+              </Text>
+              <Muted style={{ fontSize: 13 }}>Used its {duration(x.estimateMin)}. How much longer does it need?</Muted>
+            </Pressable>
+            <MoreTime onMore={(m) => s.needsMore(x.id, m)} onDone={() => s.setDone(x.id, true)} />
+          </Card>
+        ))}
+
         {/* Now / Up next */}
         <SlideIn
           key={activeTask ? `now-${activeTask.id}` : nextBlock && nextTask ? `next-${nextTask.id}` : 'empty'}
@@ -216,7 +237,7 @@ export function TodayScreen({
           <Card style={{ backgroundColor: t.accent, gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={{ color: t.accentText, opacity: 0.8, fontWeight: '700', fontSize: 13, flex: 1 }}>
-                {isRunning ? 'WORKING ON' : 'PAUSED'}
+                {forgotten ? 'STILL WORKING ON IT?' : isRunning ? 'WORKING ON' : 'PAUSED'}
               </Text>
               {!isRunning && (
                 <Pressable hitSlop={12} onPress={s.dismissPaused} accessibilityLabel="Close">
@@ -232,7 +253,7 @@ export function TodayScreen({
             </Text>
             <Text style={{ color: t.accentText, opacity: 0.9 }}>
               {duration(loggedSecNow(activeTask, timer, now) / 60)} tracked of {duration(activeTask.estimateMin)} ·{' '}
-              {plan.tasks[activeTask.id]?.remainingMin
+              {plan.tasks[activeTask.id]?.remainingMin && !plan.tasks[activeTask.id]?.overrun
                 ? `${duration(plan.tasks[activeTask.id].remainingMin)} left`
                 : 'estimate reached'}
             </Text>
@@ -247,6 +268,27 @@ export function TodayScreen({
                 <CountdownText to={plan.tasks[activeTask.id].deadline!} style={{ color: t.accentText, fontSize: 22, fontWeight: '600' }} />
               </View>
             )}
+            {forgotten ? (
+              <View style={{ gap: 10 }}>
+                <Text style={{ color: t.accentText, fontWeight: '600' }}>
+                  The timer has been running for {duration(elapsedMin)}. How much of that was work?
+                </Text>
+                <Answers
+                  onCard={t.accentText}
+                  options={[
+                    ...[30, 60, 120, 180].map((m) => ({ label: duration(m), onPress: () => s.fixTimer(m) })),
+                    { label: 'All of it, still going', onPress: s.keepTimer, strong: true },
+                  ]}
+                />
+              </View>
+            ) : (
+            <>
+            {plan.tasks[activeTask.id]?.overrun && (
+              <View style={{ gap: 8, marginTop: 2 }}>
+                <Text style={{ color: t.accentText, fontWeight: '600' }}>Used its {duration(activeTask.estimateMin)}. How much longer?</Text>
+                <MoreTime onCard={t.accentText} onMore={(m) => s.needsMore(activeTask.id, m)} />
+              </View>
+            )}
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {isRunning ? (
                 <Button title="Pause" icon="pause" kind="secondary" onPress={s.stopTimer} style={{ flex: 1 }} />
@@ -255,12 +297,18 @@ export function TodayScreen({
               )}
               <Button title="Done" icon="checkmark" kind="secondary" onPress={() => s.setDone(activeTask.id, true)} style={{ flex: 1 }} />
             </View>
+            </>
+            )}
           </Card>
         ) : nextBlock && nextTask ? (
           <Card style={{ gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={{ color: t.sub, fontWeight: '700', fontSize: 13, flex: 1 }}>
-                {nextBlock.start <= now + 5 * MIN ? 'DO THIS NOW' : `UP NEXT · ${relative(nextBlock.start, now).toUpperCase()}`}
+                {nextBlock.start <= now + 5 * MIN
+                  ? 'DO THIS NOW'
+                  : todayDone
+                    ? `DONE FOR TODAY · NEXT ${when(nextBlock.start, now).toUpperCase()}`
+                    : `UP NEXT · ${relative(nextBlock.start, now).toUpperCase()}`}
               </Text>
               <Pressable
                 hitSlop={12}
@@ -278,9 +326,16 @@ export function TodayScreen({
             </Pressable>
             <Muted>
               {when(nextBlock.start, now)}–{clock(nextBlock.end)} · {duration((nextBlock.end - nextBlock.start) / MIN)} block ·{' '}
-              {duration(plan.tasks[nextTask.id]?.remainingMin ?? 0)} left in total
+              {plan.tasks[nextTask.id]?.overrun ? 'a guess' : `${duration(plan.tasks[nextTask.id]?.remainingMin ?? 0)} left in total`}
             </Muted>
-            <Muted style={{ fontSize: 13 }}>{deadlineLine(nextTask, plan.tasks[nextTask.id], now).text}</Muted>
+            {plan.tasks[nextTask.id]?.overrun ? (
+              <View style={{ gap: 8, marginVertical: 2 }}>
+                <Text style={{ color: t.warn, fontWeight: '600' }}>Used its {duration(nextTask.estimateMin)}. How much longer does it need?</Text>
+                <MoreTime onMore={(m) => s.needsMore(nextTask.id, m)} onDone={() => s.setDone(nextTask.id, true)} />
+              </View>
+            ) : (
+              <Muted style={{ fontSize: 13 }}>{deadlineLine(nextTask, plan.tasks[nextTask.id], now).text}</Muted>
+            )}
             {plan.tasks[nextTask.id]?.deadline !== undefined && <CountdownBig to={plan.tasks[nextTask.id].deadline!} />}
             <Button title="Start timer" icon="play" onPress={() => s.startTimer(nextTask.id)} style={{ marginTop: 4 }} />
           </Card>

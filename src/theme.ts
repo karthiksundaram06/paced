@@ -91,6 +91,10 @@ export function statusInfo(status: RiskStatus, t: Theme): { label: string; color
       return { label: 'On track', color: t.ok };
     case 'tight':
       return { label: 'Tight', color: t.warn };
+    case 'behind':
+      return { label: 'Behind', color: t.warn };
+    case 'overrun':
+      return { label: 'Needs more time', color: t.warn };
     case 'late':
       return { label: 'At risk', color: t.danger };
     case 'overdue':

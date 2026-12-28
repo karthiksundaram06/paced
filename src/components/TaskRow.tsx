@@ -10,6 +10,9 @@ import { flipProps } from '../flip';
 import { CountdownPill } from './Countdown';
 import { TickCircle } from './TickCircle';
 
+const behindText = (tp: TaskPlan) => `${duration(tp.behindMin ?? 0)} behind. ${duration(tp.perDayMin ?? 0)} a day gets it done`;
+const overLimitText = (tp: TaskPlan) => `Only fits with ${duration(tp.overLimitMin ?? 0)} over your daily limit`;
+
 /**
  * Task cards in the Tasks tab only speak up when something needs doing; the deadline itself is the
  * countdown pill, and Today / the task editor still show the full "due · done · start by" line.
@@ -17,7 +20,9 @@ import { TickCircle } from './TickCircle';
 export function taskIssue(task: Task, tp: TaskPlan | undefined, now: number): string {
   if (!tp || task.done) return '';
   if (tp.deadline !== undefined && tp.deadline <= now) return 'Deadline passed. Mark it done, or set a new deadline.';
-  if (tp.remainingMin === 0) return 'Estimate used up. Mark it done, or add time in the task.';
+  if (tp.overrun) return `Used its ${duration(task.estimateMin)}. Open it to say how much longer, or tick it off.`;
+  if (tp.status === 'behind') return `${behindText(tp)}`;
+  if (tp.overLimitMin && tp.unscheduledMin === 0 && (tp.projectedFinish ?? 0) <= (tp.deadline ?? 0)) return `${overLimitText(tp)}`;
   if (tp.unscheduledMin > 0) return `${duration(tp.unscheduledMin)} doesn't fit in your free time`;
   if (tp.status === 'late' && tp.deadline !== undefined && tp.projectedFinish !== undefined)
     return `Would finish ${duration((tp.projectedFinish - tp.deadline) / 60000)} after the deadline`;
@@ -31,8 +36,14 @@ export function deadlineLine(task: Task, tp: TaskPlan | undefined, now: number):
   if (tp.deadline !== undefined && tp.deadline <= now) {
     return { text: `Deadline passed (${when(tp.deadline, now)}). Mark it done, or set a new deadline.`, tone: 'danger' };
   }
-  if (tp.remainingMin === 0) {
-    return { text: 'Estimate used up. Mark it done, or add time in the task.', tone: 'warn' };
+  if (tp.overrun) {
+    const due = tp.deadline ? `Due ${when(tp.deadline, now)} · ` : '';
+    return { text: `${due}used its ${duration(task.estimateMin)}, planned ${duration(tp.remainingMin)} more until you say otherwise`, tone: 'warn' };
+  }
+  if (tp.status === 'behind' && tp.deadline !== undefined) return { text: `Due ${when(tp.deadline, now)} · ${behindText(tp)}`, tone: 'warn' };
+  if (tp.overLimitMin && tp.unscheduledMin === 0 && tp.deadline !== undefined && (tp.projectedFinish ?? 0) <= tp.deadline) {
+    const only = overLimitText(tp);
+    return { text: `Due ${when(tp.deadline, now)} · ${only[0].toLowerCase()}${only.slice(1)}`, tone: tp.status === 'late' ? 'danger' : 'warn' };
   }
   if (tp.unscheduledMin > 0) {
     const short = `${duration(tp.unscheduledMin)} doesn't fit in your free time`;
@@ -89,7 +100,7 @@ export function TaskRow({ task, onPress, showProject = false }: { task: Task; on
   const logged = loggedSecNow(task, timer, now);
   const project = projects.find((p) => p.id === task.projectId);
   const issue = taskIssue(task, tp, now);
-  const issueColor = tp?.remainingMin === 0 && !(tp.deadline !== undefined && tp.deadline <= now) ? t.warn : t.danger;
+  const issueColor = tp && ['overrun', 'behind', 'tight'].includes(tp.status) ? t.warn : t.danger;
   const progress = task.estimateMin > 0 ? logged / 60 / task.estimateMin : 0;
   const over = logged / 60 > task.estimateMin;
 
@@ -149,7 +160,9 @@ export function TaskRow({ task, onPress, showProject = false }: { task: Task; on
                 ? `${stopwatch(logged, settings.showSeconds !== false)} / ${duration(task.estimateMin)}`
                 : task.done
                   ? `${duration(logged / 60)} tracked`
-                  : `${duration(tp?.remainingMin ?? task.estimateMin)} left of ${duration(task.estimateMin)}`}
+                  : tp?.overrun
+                    ? `${duration(logged / 60)} tracked of ${duration(task.estimateMin)}`
+                    : `${duration(tp?.remainingMin ?? task.estimateMin)} left of ${duration(task.estimateMin)}`}
             </Text>
             {showProject && project && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

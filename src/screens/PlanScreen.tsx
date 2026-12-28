@@ -30,7 +30,7 @@ export function PlanScreen({
 
   const remaining = Object.values(plan.tasks).reduce((m, p) => m + p.remainingMin, 0);
   const load = plan.freeMinInHorizon > 0 ? remaining / plan.freeMinInHorizon : 0;
-  const problems = tasks.filter((x) => !x.done && ['late', 'overdue', 'unscheduled', 'tight'].includes(plan.tasks[x.id]?.status));
+  const problems = tasks.filter((x) => !x.done && ['late', 'overdue', 'unscheduled', 'overrun', 'behind', 'tight'].includes(plan.tasks[x.id]?.status));
   const lastFinish = Object.values(plan.tasks)
     .filter((p) => p.status !== 'done' && p.projectedFinish)
     .reduce((m, p) => Math.max(m, p.projectedFinish!), 0);
@@ -117,7 +117,9 @@ export function PlanScreen({
                   <Muted style={{ fontSize: 12 }}>
                     {tp.status === 'tight'
                       ? 'Little slack: one missed block and it slips.'
-                      : 'Fix it: move the deadline, cut the estimate, widen working hours in Settings, or free up calendar time.'}
+                      : tp.status === 'overrun' || tp.status === 'behind'
+                        ? 'Open it to change the estimate or deadline.'
+                        : 'Fix it: move the deadline, cut the estimate, widen working hours in Settings, or free up calendar time.'}
                   </Muted>
                 </Card>
               </Pressable>

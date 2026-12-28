@@ -16,7 +16,8 @@ function test(name: string, fn: () => void) {
 }
 
 const at = (d: string) => new Date(d).getTime(); // local time (TZ env)
-const settings: Settings = { ...DEFAULT_SETTINGS, horizonDays: 7, spreadWork: false }; // most tests check as-early-as-possible planning
+// Most tests check as-early-as-possible planning with no daily limit or lunch (those have their own tests in plan.test.ts).
+const settings: Settings = { ...DEFAULT_SETTINGS, horizonDays: 7, spreadWork: false, dailyMaxMin: 0, lunchBreak: false };
 let idc = 0;
 const task = (over: Partial<Task>): Task => ({
   id: `t${++idc}`,

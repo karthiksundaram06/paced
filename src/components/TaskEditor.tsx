@@ -6,7 +6,9 @@ import { useStore } from '../store';
 import { useTheme } from '../theme';
 import type { Priority, Task } from '../types';
 import { Button, ChipGroup, FieldLabel, Icon, RoundButton, Sheet, StatusPill } from '../ui';
+import { editTask } from '../pace';
 import { DeadlineField } from './DeadlineField';
+import { MoreTime } from './MoreTime';
 import { deadlineLine } from './TaskRow';
 
 const ESTIMATES = [15, 30, 60, 90, 120, 180, 300, 480];
@@ -53,17 +55,9 @@ export function TaskEditor({
   const preview = useMemo(() => {
     if (!visible) return null;
     const draftId = task?.id ?? '__draft__';
-    const draft: Task = {
-      id: draftId,
-      title: title || 'New task',
-      projectId,
-      estimateMin,
-      deadline,
-      priority,
-      loggedSec: task?.loggedSec ?? 0,
-      done: task?.done ?? false,
-      createdAt: task?.createdAt ?? Date.now(),
-    };
+    const at = Date.now();
+    const start: Task = task ?? { id: draftId, title: '', estimateMin, loggedSec: 0, priority, done: false, createdAt: at, base: { at, min: 0 } };
+    const draft = editTask(start, { title: title || 'New task', projectId, estimateMin, deadline, priority }, at);
     const others = tasks.filter((x) => x.id !== draftId);
     const plan = buildPlan({ tasks: [...others, draft], projects, busy, settings, timer, now: Math.floor(now / 60000) * 60000 });
     return { draft, tp: plan.tasks[draftId] };
@@ -121,7 +115,11 @@ export function TaskEditor({
             <StatusPill status={preview.tp.status} />
           </View>
           <Text style={{ color: t.text, fontSize: 15 }}>
-            {preview.tp.remainingMin > 0 ? `${duration(preview.tp.remainingMin)} of work` : 'No work left on the estimate'}
+            {preview.tp.overrun
+              ? `Used its ${duration(estimateMin)}. ${duration(preview.tp.remainingMin)} more planned`
+              : preview.tp.remainingMin > 0
+                ? `${duration(preview.tp.remainingMin)} of work`
+                : 'No work left on the estimate'}
             {preview.tp.projectedFinish && preview.tp.remainingMin > 0 ? `, done ${when(preview.tp.projectedFinish, now)}` : ''}
           </Text>
           {preview.tp.suggestedDeadline && (
@@ -129,7 +127,13 @@ export function TaskEditor({
               Suggested deadline: <Text style={{ fontWeight: '700' }}>{when(preview.tp.suggestedDeadline, now)}</Text>
             </Text>
           )}
-          {!!line?.text && preview.tp.deadline !== undefined && <Text style={{ color: t.sub, fontSize: 13 }}>{line.text}</Text>}
+          {preview.tp.overrun && (
+            <View style={{ gap: 8, marginVertical: 4 }}>
+              <Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>How much longer does it need?</Text>
+              <MoreTime onMore={(m) => setEstimateMin(Math.ceil(logged) + m)} />
+            </View>
+          )}
+          {!!line?.text && preview.tp.deadline !== undefined && !preview.tp.overrun && <Text style={{ color: t.sub, fontSize: 13 }}>{line.text}</Text>}
           {preview.tp.blocks.length > 0 && (
             <Text style={{ color: t.sub, fontSize: 13 }}>
               {preview.tp.blocks.length} work block{preview.tp.blocks.length > 1 ? 's' : ''}, first {when(preview.tp.blocks[0].start, now)}
@@ -201,9 +205,6 @@ export function TaskEditor({
               <RoundButton icon="add" onPress={() => store.addLogged(task.id, 15)} />
             </View>
           </View>
-          {logged >= estimateMin && !task.done && (
-            <Button title="Add 30 min to the estimate" kind="secondary" icon="time-outline" onPress={() => setEstimateMin((m) => m + 30)} />
-          )}
           <Button
             title={task.done ? 'Reopen task' : 'Mark as done'}
             kind="secondary"
