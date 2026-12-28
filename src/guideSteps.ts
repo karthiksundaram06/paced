@@ -1,6 +1,20 @@
 import { BACKUP_FILE } from './backup';
 import { BUSY_HEADER, PACED_URL, RETURN_PREFIX, SHORTCUT_NAME } from './shortcutBridge';
 
+/**
+ * iCloud link to the finished "Paced Sync" shortcut (Shortcuts → Paced Sync → Share → Copy iCloud Link).
+ * With it, setup is a tap instead of building it by hand. Empty: the guide shows the manual steps only.
+ */
+export const SHORTCUT_LINK = '';
+
+/** The short way, around the "Get the shortcut" button. */
+export const QUICK_BEFORE = 'Calendar app → Calendars → Add Calendar → name it exactly "Paced".';
+export const QUICK_AFTER = [
+  `In Shortcuts, open ${SHORTCUT_NAME}, tap its name → Add to Home Screen, and name it Paced.`,
+  'Open Paced with that new icon and allow what it asks. Your events and backup are connected from then on.',
+  'If it says it can\'t find a calendar: open the shortcut and pick "Paced" in Find Calendar Events and Add New Event.',
+];
+
 export interface GuideSection {
   title: string;
   note?: string;

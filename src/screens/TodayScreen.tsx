@@ -8,6 +8,8 @@ import { CountdownBig, CountdownText } from '../components/Countdown';
 import { Screen } from '../components/Screen';
 import { Answers, MoreTime } from '../components/MoreTime';
 import { NextStep } from '../components/Steps';
+import { UnsavedCard } from '../components/UnsavedCard';
+import { deviceHasShortcuts } from '../platform';
 import { deadlineLine, taskIssue } from '../components/TaskRow';
 import { clock, duration, longDate, relative, stopwatch, when, whenIn } from '../format';
 import { longSession, putOffChoices } from '../pace';
@@ -89,6 +91,7 @@ export function TodayScreen({
   const forgotten = isRunning && longSession(timer, now);
   const elapsedMin = timer ? (now - timer.startedAt) / MIN : 0;
   const workedToday = tasks.reduce((m, x) => m + trackedTodaySec(x, timer, now), 0) / 60;
+  const firstVisit = tasks.length === 0 && projects.length === 0 && s.deletedTasks.length === 0;
   const limit = s.settings.dailyMaxMin;
   const over = limit > 0 ? plannedToday + workedToday - limit : 0;
   const todayNote = over >= 5 ? `${duration(over)} over your limit` : workedToday >= 1 ? `${duration(workedToday)} done` : limit > 0 ? `of ${duration(limit)} at most` : ' ';
@@ -150,7 +153,7 @@ export function TodayScreen({
         right={IS_WEB && permission === 'granted' ? <SyncPill /> : undefined}
       >
         <WeekStrip selected={selectedDay} onSelect={setSelectedDay} />
-        {IS_WEB && (permission !== 'granted' || (s.notice && !s.notice.ok)) && <CalendarSyncCard compact onOpenGuide={onOpenGuide} />}
+        {IS_WEB && s.notice && !s.notice.ok && <CalendarSyncCard compact onOpenGuide={onOpenGuide} />}
         {!IS_WEB && permission !== 'granted' && (
           <Card style={{ gap: 10, borderWidth: 1, borderColor: t.accent + '55' }}>
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
@@ -377,8 +380,19 @@ export function TodayScreen({
           </Card>
         ) : (
           <Card>
-            <Empty icon="sunny-outline" title="Nothing planned" body="Add a task with a time estimate and Paced will find time for it." />
-            <Button title="Add a task" icon="add" onPress={onNewTask} />
+            {firstVisit ? (
+              <Empty
+                icon="flag-outline"
+                title="What's due next?"
+                body="Add one thing you have to hand in, with roughly how long it takes. Paced plans the work and tells you if you'll make it."
+              />
+            ) : (
+              <Empty icon="sunny-outline" title="Nothing planned" body="Add a task with a time estimate and Paced will find time for it." />
+            )}
+            <Button title={firstVisit ? 'Add your first task' : 'Add a task'} icon="add" onPress={onNewTask} />
+            {firstVisit && IS_WEB && deviceHasShortcuts() && (
+              <Button title="I already use Paced: bring my tasks" kind="plain" onPress={s.syncNow} style={{ marginTop: 6 }} />
+            )}
           </Card>
         )}
         </SlideIn>
@@ -404,6 +418,14 @@ export function TodayScreen({
             ))}
             {attention.length > 3 && <Muted style={{ fontSize: 13, paddingHorizontal: 14, paddingBottom: 12 }}>and {attention.length - 3} more in Tasks</Muted>}
           </Card>
+        )}
+
+        {/* Setup comes after what's due, one thing at a time: first keep the tasks safe, then the calendar. */}
+        {IS_WEB && !firstVisit && !(s.notice && !s.notice.ok) && (
+          <UnsavedCard
+            onOpenGuide={onOpenGuide}
+            otherwise={deviceHasShortcuts() && permission !== 'granted' ? <CalendarSyncCard compact onOpenGuide={onOpenGuide} /> : null}
+          />
         )}
 
         {/* Load summary */}

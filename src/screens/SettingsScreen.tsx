@@ -8,6 +8,7 @@ import { Screen } from '../components/Screen';
 import { confirmAction, notify } from '../confirm';
 import { withFade } from '../fade';
 import { SHORTCUT_NAME } from '../shortcutBridge';
+import { deviceHasShortcuts } from '../platform';
 import { pickBackupFile, saveBackup } from '../webFiles';
 import { WEEKDAY_SHORT, duration, relative } from '../format';
 import { startOfDay } from '../scheduler';
@@ -171,7 +172,14 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
       </Card>
 
       <SectionTitle>Calendar</SectionTitle>
-      {IS_WEB ? (
+      {IS_WEB && !deviceHasShortcuts() ? (
+        <Card>
+          <Muted style={{ lineHeight: 20 }}>
+            Calendar and iCloud sync run through Apple's Shortcuts app, so they work on iPhone, iPad and Mac. Tasks on this device stay in this
+            browser; use Back up tasks below to keep a copy or move them.
+          </Muted>
+        </Card>
+      ) : IS_WEB ? (
         <>
           <CalendarSyncCard onOpenGuide={onOpenGuide} />
           <Card style={{ gap: 12 }}>
@@ -351,11 +359,13 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
               <Icon name={s.sync.backupAt ? 'cloud-done-outline' : 'cloud-offline-outline'} size={22} color={s.sync.backupAt ? t.ok : t.sub} />
               <View style={{ flex: 1 }}>
-                <Text style={{ color: t.text, fontSize: 16 }}>{s.sync.backupAt ? 'Backed up to iCloud Drive' : 'iCloud Drive backup is off'}</Text>
+                <Text style={{ color: t.text, fontSize: 16 }}>{s.sync.backupAt ? 'Backed up to iCloud Drive' : deviceHasShortcuts() ? 'iCloud Drive backup is off' : 'Only in this browser'}</Text>
                 <Muted style={{ fontSize: 12 }}>
                   {s.sync.backupAt
                     ? `Last saved ${relative(s.sync.backupAt, s.now)}. Saved each time you sync, and loaded on your other devices when you open Paced from its icon. Clearing Safari doesn't touch it.`
-                    : 'Clearing Safari history erases your tasks unless they are backed up. Add the backup steps to your Paced Sync shortcut (Shortcut setup guide, Part 4), then sync once.'}
+                    : deviceHasShortcuts()
+                      ? "Clearing Safari history, or not opening Paced for a week, can erase your tasks unless they are backed up. Add the backup steps to your Paced Sync shortcut (Shortcut setup guide, Part 4), then sync once."
+                      : "Clearing this browser's data erases your tasks. Keep a backup file now and then."}
                 </Muted>
               </View>
             </View>

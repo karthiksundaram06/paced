@@ -7,7 +7,12 @@ You add a task and say roughly how long it takes. Paced then tells you:
 - **Time to complete**: your estimate minus what the timer has already tracked
 - **When it'll be done**: work is slotted into your free time, around your calendar events
 - **Deadlines**: a live countdown for every task and project deadline, whether you'll make it (*On track / Tight / At risk*), and the latest time you can start. If you didn't set a deadline, it suggests a realistic one.
-- **Timer**: tap ▶ on any task; pausing keeps a Resume card on Today. Tracked time lowers what's left and moves the plan.
+- **Timer**: tap ▶ on any task; pausing keeps a Resume card on Today. Tracked time lowers what's left and moves the plan. Left running for over 3 h, it asks how much of that was work.
+- **An honest plan**: once today's share of a task is done, it waits for tomorrow. A task that uses up its estimate keeps getting time and asks how much longer it needs. Paced plans at most 5 h a day with lunch free (Settings → When you work), and says early when a deadline needs more or you fall behind.
+- **Your real pace**: after four finished, timed tasks, Paced knows how long things take you compared with your guess, and offers that for new tasks.
+- **Add in one line**: tap + and type `ADM report Fri 17:00 3h`. Days, dates (15 jan, 15/1), times and lengths at the end of the line fill in the deadline and estimate.
+- **Not now** on the main card moves a task to later today or tomorrow.
+- **Steps and repeats**: break a task into steps (the next one shows on Today), or have it come back daily, on weekdays, weekly, every 2 weeks or monthly.
 - **Deleted tasks** go to Tasks → Deleted for 30 days, so you can restore them.
 - **Appearance**: 8 accent colours and 4 fonts (Default, Notion/Inter, Serif, Mono).
 - **Lock Screen countdown**: a live countdown to your next deadline as a Lock Screen or Home Screen widget, through the free Scriptable app (Settings → Lock Screen countdown → Copy widget script). It reads the deadlines in the "Paced" calendar.
@@ -118,7 +123,7 @@ The same steps are inside the app (Settings → Shortcut setup guide).
 1. **Free time** = your working hours (Settings, default 09:00–22:00, every day) minus your calendar events.
 2. **Order**: earliest deadline first (a task inherits its project's deadline if that's sooner). Priority breaks ties. Tasks without a deadline go last.
 3. **Blocks**: each task's remaining time is split into blocks (default 25–90 min) with a 10 min break after each.
-4. **Status**: *On track* = finishes with room to spare · *Tight* = fits, but little spare free time before the deadline · *At risk* = finishes late or doesn't fit.
+4. **Status**: nothing shown = on track · *Tight* = fits, but little spare time before the deadline · *Behind* = less done than an even pace needed by now · *Needs more time* = the estimate is used up · *At risk* = finishes late, or only fits with over an hour above your daily limit.
 5. **Suggested deadline** (no deadline set): projected finish + a safety margin (default 20%, at least 1 h), rounded up to the hour.
 6. **Start by**: the latest time you could start and still finish, if you worked only on this task.
 
@@ -129,11 +134,14 @@ Expo SDK 58 / React Native 0.88, exported as a static web app (react-native-web)
 ```
 App.tsx                      tabs + editors
 src/scheduler.ts             planning engine (pure, tested)
+src/pace.ts                  tracked time, your real pace, "Not now" (pure, tested)
+src/quickAdd.ts              a task in one line (pure, tested)
+src/repeat.ts                repeating tasks and steps (pure, tested)
 src/shortcutBridge.ts        web ⇄ Shortcuts calendar bridge
 src/store.tsx                data, timer, storage, sync
 src/screens/, src/components/
 public/                      page template, manifest, icons, offline service worker
-tests/scheduler.test.ts      npx tsx tests/scheduler.test.ts
+tests/                       TZ=Europe/Amsterdam npx tsx tests/<name>.test.ts
 ```
 
 Deploy: `npx expo export --platform web --output-dir dist` → push `dist/` to the `gh-pages` branch (the included GitHub Action does this on every push to `main`).

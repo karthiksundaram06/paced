@@ -7,6 +7,7 @@ import { AppState, Platform } from 'react-native';
 import * as CalendarApi from './calendar';
 import { setMotionPref } from './ui';
 import { editTask, trackTime, withBase } from './pace';
+import { askToKeepData } from './platform';
 import { finishTask } from './repeat';
 import { buildPlan, loggedSecNow, planSignature, sessionSec } from './scheduler';
 import { busyKey, buildSyncEvents, dedupeBusy, looksAllDay, parseBusyText, parseShortcutReturn, shortcutUrl } from './shortcutBridge';
@@ -233,6 +234,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }, 300);
     return () => clearTimeout(h);
   }, [loaded, allTasks, projects, settings, timer, sync, busy, busyUpdatedAt, dataChangedAt, paused, tombstones, settingsAt]);
+
+  // Once there's something to keep, ask the browser not to clear it.
+  const hasTasks = tasks.length > 0;
+  useEffect(() => {
+    if (IS_WEB && loaded && hasTasks) askToKeepData();
+  }, [loaded, hasTasks]);
 
   /* ---- clock ---- */
   useEffect(() => {
