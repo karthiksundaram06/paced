@@ -14,6 +14,9 @@ import { TickCircle } from './TickCircle';
 const behindText = (tp: TaskPlan) => `${duration(tp.behindMin ?? 0)} behind. ${duration(tp.perDayMin ?? 0)} a day gets it done`;
 const overLimitText = (tp: TaskPlan) => `Only fits with ${duration(tp.overLimitMin ?? 0)} over your daily limit`;
 
+/** Fits, but only just. */
+export const tightText = (tp: TaskPlan, now: number) => `Not much room to spare${tp.startBy !== undefined ? `. Start by ${whenIn(tp.startBy, now)}` : ''}`;
+
 /**
  * Task cards in the Tasks tab only speak up when something needs doing; the deadline itself is the
  * countdown pill, and Today / the task editor still show the full "due · done · start by" line.

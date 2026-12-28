@@ -10,7 +10,7 @@ import { Answers, MoreTime } from '../components/MoreTime';
 import { NextStep } from '../components/Steps';
 import { UnsavedCard } from '../components/UnsavedCard';
 import { deviceHasShortcuts } from '../platform';
-import { deadlineLine, taskIssue } from '../components/TaskRow';
+import { taskIssue, tightText } from '../components/TaskRow';
 import { clock, duration, longDate, relative, stopwatch, when, whenIn } from '../format';
 import { longSession, putOffChoices } from '../pace';
 import { nextStep, stepsDone } from '../repeat';
@@ -97,7 +97,7 @@ export function TodayScreen({
   const todayNote = over >= 5 ? `${duration(over)} over your limit` : workedToday >= 1 ? `${duration(workedToday)} done` : limit > 0 ? `of ${duration(limit)} at most` : ' ';
   const todayDone = !!nextBlock && nextBlock.start >= dayEnd && workedToday >= 5;
 
-  const later = nextTask ? putOffChoices(now, s.settings, plan.tasks[nextTask.id]?.deadline) : [];
+  const later = nextTask && !todayDone ? putOffChoices(now, s.settings, plan.tasks[nextTask.id]?.deadline) : [];
 
   // Every open deadline, tasks and projects, soonest (or overdue) first. The one in the big card above isn't repeated.
   const shownId = (activeTask ?? nextTask)?.id;
@@ -334,7 +334,7 @@ export function TodayScreen({
                 {nextBlock.start <= now + 5 * MIN
                   ? 'DO THIS NOW'
                   : todayDone
-                    ? `DONE FOR TODAY · NEXT ${when(nextBlock.start, now).toUpperCase()}`
+                    ? 'DONE FOR TODAY · NEXT UP'
                     : `UP NEXT · ${relative(nextBlock.start, now).toUpperCase()}`}
               </Text>
               {later.length > 0 && (
@@ -368,7 +368,9 @@ export function TodayScreen({
                 <MoreTime onMore={(m) => s.needsMore(nextTask.id, m)} onDone={() => s.setDone(nextTask.id, true)} />
               </View>
             ) : !['ok', 'no-deadline'].includes(plan.tasks[nextTask.id]?.status) ? (
-              <Muted style={{ fontSize: 13 }}>{deadlineLine(nextTask, plan.tasks[nextTask.id], now).text}</Muted>
+              <Text style={{ color: ['late', 'unscheduled'].includes(plan.tasks[nextTask.id].status) ? t.danger : t.warn, fontWeight: '600', fontSize: 14 }}>
+                {taskIssue(nextTask, plan.tasks[nextTask.id], now) || tightText(plan.tasks[nextTask.id], now)}
+              </Text>
             ) : null}
             {nextStep(nextTask) && (
               <NextStep step={nextStep(nextTask)!} count={stepsDone(nextTask)!} onTick={() => s.tickStep(nextTask.id, nextStep(nextTask)!.id)} />
