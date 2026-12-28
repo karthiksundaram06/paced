@@ -155,11 +155,13 @@ export function TaskRow({ task, onPress, showProject = false }: { task: Task; on
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             {!task.done && tp && <StatusPill status={tp.status} />}
-            <Text style={{ color: over ? t.warn : t.sub, fontSize: 13, fontVariant: ['tabular-nums'] }}>
+            <Text style={{ color: over && !task.done ? t.warn : t.sub, fontSize: 13, fontVariant: ['tabular-nums'] }}>
               {running
                 ? `${stopwatch(logged, settings.showSeconds !== false)} / ${duration(task.estimateMin)}`
                 : task.done
-                  ? `${duration(logged / 60)} tracked`
+                  ? logged >= 60
+                    ? `Took ${duration(logged / 60)}, guessed ${duration(task.guessMin ?? task.estimateMin)}`
+                    : 'Not tracked'
                   : tp?.overrun
                     ? `${duration(logged / 60)} tracked of ${duration(task.estimateMin)}`
                     : `${duration(tp?.remainingMin ?? task.estimateMin)} left of ${duration(task.estimateMin)}`}

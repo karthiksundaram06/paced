@@ -14,6 +14,8 @@ export interface Task {
   projectId?: string;
   title: string;
   estimateMin: number; // how long you think it takes
+  /** Your first guess, when estimateMin has moved away from it (your real pace applied, or "1 h more"). */
+  guessMin?: number;
   loggedSec: number; // time already tracked with the timer (excludes a running timer)
   deadline?: number; // epoch ms
   priority: Priority;

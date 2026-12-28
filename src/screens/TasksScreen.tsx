@@ -4,10 +4,11 @@ import { Screen } from '../components/Screen';
 import { TaskRow } from '../components/TaskRow';
 import { confirmAction } from '../confirm';
 import { duration, relative, when } from '../format';
+import { paceText, realPace } from '../pace';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
 import type { Project, Task } from '../types';
-import { blend, ChipGroup, Collapse, Empty, Icon, RoundButton, StatusPill } from '../ui';
+import { blend, Card, ChipGroup, Collapse, Empty, Icon, Muted, RoundButton, StatusPill } from '../ui';
 
 export function TasksScreen({
   onOpenTask,
@@ -40,6 +41,8 @@ export function TasksScreen({
     { project: undefined, tasks: sortTasks(visible.filter((x) => !x.projectId || !projects.some((p) => p.id === x.projectId))) },
   ].filter((g) => g.tasks.length > 0 || (g.project && !showDone));
 
+  const pace = showDone ? realPace(tasks) : null;
+
   return (
     <View style={{ flex: 1 }}>
       <Screen
@@ -60,6 +63,15 @@ export function TasksScreen({
           onChange={(k) => setShowDone(k === 'done')}
           style={{ marginBottom: 4 }}
         />
+
+        {pace && (
+          <Card style={{ gap: 2 }}>
+            <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>{paceText(pace)}</Text>
+            <Muted style={{ fontSize: 13 }}>
+              From your last {pace.count} finished tasks.{Math.abs(pace.ratio - 1) >= 0.15 ? ' New tasks offer the adjusted time.' : ''}
+            </Muted>
+          </Card>
+        )}
 
         {groups.length === 0 && (
           <Empty

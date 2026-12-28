@@ -9,6 +9,7 @@ One version per week that had updates. The current version is shown at the botto
 - Most work in a day (Settings → When you work, 5 h to start with) and a free lunch break. Deadlines that need more than that show as At risk early.
 - Paced tells you when you fall behind on a task, and how much a day gets it done.
 - A timer left running for over 3 h asks how much of it was work.
+- Your real pace: after four finished, timed tasks, Paced knows how long things take you compared with your guess, and offers that when you add a task. Done shows it too.
 
 ## Version 6 · 14 Dec 2026
 

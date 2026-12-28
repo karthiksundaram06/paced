@@ -28,6 +28,10 @@ const baseline = (task: Task, now: number) => ({ at: now, min: Math.round(task.l
 /** An edit to a task. A new estimate or deadline is a new plan, so its pace is measured from now. */
 export function editTask(task: Task, patch: Partial<Task>, now: number): Task {
   const next = { ...task, ...patch };
+  const newEstimate = next.estimateMin !== task.estimateMin;
+  // The first guess is what your real pace is measured against, however often the estimate moves later.
+  if (task.loggedSec > 0) next.guessMin = task.guessMin ?? (newEstimate ? task.estimateMin : undefined);
+  else if (newEstimate && !('guessMin' in patch)) next.guessMin = undefined;
   if (next.estimateMin !== task.estimateMin || next.deadline !== task.deadline) next.base = baseline(next, now);
   return next;
 }
@@ -35,4 +39,50 @@ export function editTask(task: Task, patch: Partial<Task>, now: number): Task {
 /** Tasks made before Paced kept a pace start one now, so nothing old is suddenly "behind". */
 export function withBase(tasks: Task[], now: number): Task[] {
   return tasks.map((x) => (x.base || x.done ? x : { ...x, base: baseline(x, now) }));
+}
+
+/* ---------- your real pace ---------- */
+
+export interface RealPace {
+  ratio: number; // 1.4 = things take 1.4 times as long as you guess
+  count: number; // finished tasks it's based on
+  projectOnly: boolean; // from this project alone
+}
+
+const ENOUGH = 4;
+const RECENT = 12;
+
+/** How long finished tasks really took against your first guess. Null until there's enough to go on. */
+export function realPace(tasks: Task[], projectId?: string): RealPace | null {
+  const usable = tasks
+    .filter((x) => x.done && !x.deletedAt)
+    .map((x) => ({ project: x.projectId, at: x.doneAt ?? 0, tracked: x.loggedSec / 60, ratio: x.loggedSec / 60 / (x.guessMin ?? x.estimateMin) }))
+    // Hardly tracked means the timer wasn't used, not that it went fast.
+    .filter((x) => x.tracked >= 10 && x.ratio >= 0.3 && x.ratio <= 5)
+    .sort((a, b) => b.at - a.at);
+  const own = projectId ? usable.filter((x) => x.project === projectId) : [];
+  const projectOnly = own.length >= ENOUGH;
+  const list = (projectOnly ? own : usable).slice(0, RECENT);
+  if (list.length < ENOUGH) return null;
+  const r = list.map((x) => x.ratio).sort((a, b) => a - b);
+  const mid = r.length / 2;
+  const median = r.length % 2 ? r[Math.floor(mid)] : (r[mid - 1] + r[mid]) / 2;
+  return { ratio: Math.round(median * 10) / 10, count: list.length, projectOnly };
+}
+
+/** Your guess at your real pace, or null when it would barely differ. */
+export function adjustedEstimate(guessMin: number, pace: RealPace | null): number | null {
+  if (!pace || Math.abs(pace.ratio - 1) < 0.15) return null;
+  const min = guessMin * pace.ratio;
+  const step = min < 60 ? 5 : 15;
+  const out = Math.max(5, Math.round(min / step) * step);
+  return out === guessMin ? null : out;
+}
+
+/** "You usually take 1.4× as long as you guess" */
+export function paceText(p: RealPace): string {
+  const where = p.projectOnly ? ' in this project' : '';
+  if (p.ratio >= 1.15) return `You usually take ${p.ratio}× as long as you guess${where}`;
+  if (p.ratio <= 0.85) return `You're usually faster than you guess${where} (${p.ratio}×)`;
+  return `Your guesses are about right${where}`;
 }

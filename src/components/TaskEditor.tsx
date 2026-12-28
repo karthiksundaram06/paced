@@ -6,9 +6,9 @@ import { useStore } from '../store';
 import { useTheme } from '../theme';
 import type { Priority, Task } from '../types';
 import { Button, ChipGroup, FieldLabel, Icon, RoundButton, Sheet, StatusPill } from '../ui';
-import { editTask } from '../pace';
+import { adjustedEstimate, editTask, paceText, realPace } from '../pace';
 import { DeadlineField } from './DeadlineField';
-import { MoreTime } from './MoreTime';
+import { Answers, MoreTime } from './MoreTime';
 import { deadlineLine } from './TaskRow';
 
 const ESTIMATES = [15, 30, 60, 90, 120, 180, 300, 480];
@@ -36,7 +36,13 @@ export function TaskEditor({
 
   const [title, setTitle] = useState('');
   const [projectId, setProjectId] = useState<string | undefined>();
-  const [estimateMin, setEstimateMin] = useState(60);
+  const [estimateMin, setEstimate] = useState(60);
+  // Your own guess, once the estimate has been adjusted to your real pace.
+  const [guessMin, setGuess] = useState<number | undefined>();
+  const setEstimateMin = (v: number | ((m: number) => number)) => {
+    setEstimate(v);
+    setGuess(undefined);
+  };
   const [deadline, setDeadline] = useState<number | undefined>();
   const [priority, setPriority] = useState<Priority>(2);
   const [notes, setNotes] = useState('');
@@ -45,7 +51,8 @@ export function TaskEditor({
     if (!visible) return;
     setTitle(task?.title ?? initialTitle ?? '');
     setProjectId(task ? task.projectId : defaultProjectId);
-    setEstimateMin(task?.estimateMin ?? 60);
+    setEstimate(task?.estimateMin ?? 60);
+    setGuess(task?.guessMin);
     setDeadline(task?.deadline);
     setPriority(task?.priority ?? 2);
     setNotes(task?.notes ?? '');
@@ -66,7 +73,7 @@ export function TaskEditor({
   const save = () => {
     const clean = title.trim();
     if (!clean) return;
-    const data = { title: clean, projectId, estimateMin, deadline, priority, notes: notes.trim() || undefined };
+    const data = { title: clean, projectId, estimateMin, guessMin, deadline, priority, notes: notes.trim() || undefined };
     if (task) store.updateTask(task.id, data);
     else store.addTask(data);
     onClose();
@@ -91,6 +98,9 @@ export function TaskEditor({
       : !!title.trim() || !!notes.trim() || deadline !== undefined || estimateMin !== 60 || priority !== 2 || projectId !== defaultProjectId);
 
   const logged = task ? loggedSecNow(task, timer, now) / 60 : 0;
+  // Offered on tasks you haven't started: later the estimate follows what's really left.
+  const pace = useMemo(() => (visible ? realPace(tasks, projectId) : null), [visible, tasks, projectId]);
+  const better = logged > 0 || guessMin !== undefined ? null : adjustedEstimate(estimateMin, pace);
   const line = preview ? deadlineLine(preview.draft, preview.tp, now) : null;
 
   return (
@@ -154,6 +164,28 @@ export function TaskEditor({
             <RoundButton icon="add" onPress={() => setEstimateMin((m) => m + 15)} />
           </View>
           <ChipGroup options={ESTIMATES.map((m) => ({ key: m, label: duration(m) }))} value={estimateMin} onChange={setEstimateMin} />
+          {pace && better !== null && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Text style={{ color: t.sub, fontSize: 13, flex: 1 }}>{paceText(pace)}.</Text>
+              <Answers
+                options={[
+                  {
+                    label: `Plan ${duration(better)}`,
+                    onPress: () => {
+                      setGuess(estimateMin);
+                      setEstimate(better);
+                    },
+                  },
+                ]}
+              />
+            </View>
+          )}
+          {guessMin !== undefined && logged === 0 && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Text style={{ color: t.sub, fontSize: 13, flex: 1 }}>Your {duration(guessMin)} guess, at your real pace.</Text>
+              <Answers options={[{ label: `Back to ${duration(guessMin)}`, onPress: () => setEstimateMin(guessMin) }]} />
+            </View>
+          )}
         </View>
       </View>
 
