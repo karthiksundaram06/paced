@@ -7,9 +7,11 @@ import { WeekStrip } from '../components/WeekStrip';
 import { CountdownBig, CountdownText } from '../components/Countdown';
 import { Screen } from '../components/Screen';
 import { Answers, MoreTime } from '../components/MoreTime';
+import { NextStep } from '../components/Steps';
 import { deadlineLine } from '../components/TaskRow';
 import { clock, duration, longDate, relative, stopwatch, when } from '../format';
 import { longSession, putOffChoices } from '../pace';
+import { nextStep, stepsDone } from '../repeat';
 import { addDays, loggedSecNow, MIN, startOfDay, trackedTodaySec } from '../scheduler';
 import { IS_WEB, useStore } from '../store';
 import { flipProps } from '../flip';
@@ -263,6 +265,15 @@ export function TodayScreen({
             <View style={{ marginVertical: 4 }}>
               <Progress value={loggedSecNow(activeTask, timer, now) / 60 / activeTask.estimateMin} color={t.accentText} />
             </View>
+            {nextStep(activeTask) && (
+              <NextStep
+                step={nextStep(activeTask)!}
+                count={stepsDone(activeTask)!}
+                onTick={() => s.tickStep(activeTask.id, nextStep(activeTask)!.id)}
+                color={t.accentText}
+                sub={t.accentText}
+              />
+            )}
             {plan.tasks[activeTask.id]?.deadline !== undefined && (
               <View>
                 <Text style={{ color: t.accentText, opacity: 0.8, fontWeight: '700', fontSize: 13 }}>
@@ -345,6 +356,9 @@ export function TodayScreen({
               </View>
             ) : (
               <Muted style={{ fontSize: 13 }}>{deadlineLine(nextTask, plan.tasks[nextTask.id], now).text}</Muted>
+            )}
+            {nextStep(nextTask) && (
+              <NextStep step={nextStep(nextTask)!} count={stepsDone(nextTask)!} onTick={() => s.tickStep(nextTask.id, nextStep(nextTask)!.id)} />
             )}
             {plan.tasks[nextTask.id]?.deadline !== undefined && <CountdownBig to={plan.tasks[nextTask.id].deadline!} />}
             <Button title="Start timer" icon="play" onPress={() => s.startTimer(nextTask.id)} style={{ marginTop: 4 }} />

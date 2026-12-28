@@ -24,6 +24,9 @@ export const RELEASES: Release[] = [
       'Your real pace: after four finished, timed tasks, Paced knows how long things take you compared with your guess, and offers that when you add a task. Done shows it too.',
       'Add tasks from Today with the + button, in one line if you like: "ADM report Fri 17:00 3h" fills in the deadline and time.',
       '"Not now" on the main card (it replaces the bin) moves a task to later today or tomorrow, and the next one takes its place. Delete is still inside the task.',
+      'Steps inside a task: the next one shows on Today and can be ticked off there.',
+      'Repeating tasks (daily, weekdays, weekly, every 2 weeks, monthly): tick one off and the next appears with its new deadline.',
+      'Shorter task form: steps, repeat, priority and notes are folded away until you need them.',
     ],
   },
   {

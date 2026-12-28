@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { duration, relative, stopwatch, when } from '../format';
+import { stepsDone } from '../repeat';
 import { loggedSecNow } from '../scheduler';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
@@ -149,6 +150,7 @@ export function TaskRow({ task, onPress, showProject = false }: { task: Task; on
             >
               {task.title}
             </Text>
+            {task.repeat && !task.done && <Icon name="repeat" size={14} color={t.faint} />}
           </View>
 
           {!task.done && tp?.deadline !== undefined && <CountdownPill to={tp.deadline} />}
@@ -166,6 +168,11 @@ export function TaskRow({ task, onPress, showProject = false }: { task: Task; on
                     ? `${duration(logged / 60)} tracked of ${duration(task.estimateMin)}`
                     : `${duration(tp?.remainingMin ?? task.estimateMin)} left of ${duration(task.estimateMin)}`}
             </Text>
+            {!task.done && stepsDone(task) && (
+              <Text style={{ color: t.sub, fontSize: 13 }}>
+                {stepsDone(task)![0]} of {stepsDone(task)![1]} steps
+              </Text>
+            )}
             {showProject && project && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: project.color }} />

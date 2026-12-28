@@ -1,15 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { clock, duration, longDate, when } from '../format';
-import { buildPlan, loggedSecNow } from '../scheduler';
+import { addDays, buildPlan, loggedSecNow, startOfDay } from '../scheduler';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
-import type { Priority, Task } from '../types';
-import { Button, ChipGroup, FieldLabel, Icon, RoundButton, Sheet, StatusPill } from '../ui';
+import { REPEATS } from '../repeat';
+import type { Priority, Repeat, Step, Task } from '../types';
+import { blend, Button, ChipGroup, Collapse, FieldLabel, Icon, RoundButton, Sheet, StatusPill } from '../ui';
 import { parseQuick } from '../quickAdd';
 import { adjustedEstimate, editTask, paceText, realPace } from '../pace';
 import { DeadlineField } from './DeadlineField';
 import { Answers, MoreTime } from './MoreTime';
+import { StepsField } from './Steps';
 import { deadlineLine } from './TaskRow';
 
 const ESTIMATES = [15, 30, 60, 90, 120, 180, 300, 480];
@@ -47,6 +49,9 @@ export function TaskEditor({
   const [deadline, setDeadline] = useState<number | undefined>();
   const [priority, setPriority] = useState<Priority>(2);
   const [notes, setNotes] = useState('');
+  const [repeat, setRepeat] = useState<Repeat | undefined>();
+  const [steps, setSteps] = useState<Step[]>([]);
+  const [more, setMore] = useState(false);
 
   // New task: "ADM report Fri 17:00 3h" fills in the deadline and time as you type.
   const [asTyped, setAsTyped] = useState(false);
@@ -75,6 +80,10 @@ export function TaskEditor({
     setDeadline(task?.deadline);
     setPriority(task?.priority ?? 2);
     setNotes(task?.notes ?? '');
+    setRepeat(task?.repeat);
+    setSteps(task?.steps ?? []);
+    // Everything beyond name, time, deadline and project stays folded away until it's used.
+    setMore(!!task && (!!task.repeat || !!task.steps?.length || !!task.notes || task.priority !== 2));
   }, [visible, task?.id, initialTitle]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Live preview: plan with this draft included.
@@ -92,7 +101,8 @@ export function TaskEditor({
   const save = () => {
     const clean = quick.title;
     if (!clean) return;
-    const data = { title: clean, projectId, estimateMin, guessMin, deadline, priority, notes: notes.trim() || undefined };
+    const cleanSteps = steps.map((x) => ({ ...x, title: x.title.trim() })).filter((x) => x.title);
+    const data = { title: clean, projectId, estimateMin, guessMin, deadline, priority, notes: notes.trim() || undefined, steps: cleanSteps.length ? cleanSteps : undefined, repeat: deadline ? repeat : undefined };
     if (task) store.updateTask(task.id, data);
     else store.addTask(data);
     onClose();
@@ -113,8 +123,10 @@ export function TaskEditor({
         estimateMin !== task.estimateMin ||
         deadline !== task.deadline ||
         priority !== task.priority ||
+        repeat !== task.repeat ||
+        JSON.stringify(steps) !== JSON.stringify(task.steps ?? []) ||
         notes !== (task.notes ?? '')
-      : !!title.trim() || !!notes.trim() || deadline !== undefined || estimateMin !== 60 || priority !== 2 || projectId !== defaultProjectId);
+      : !!title.trim() || !!steps.length || !!repeat || !!notes.trim() || deadline !== undefined || estimateMin !== 60 || priority !== 2 || projectId !== defaultProjectId);
 
   const logged = task ? loggedSecNow(task, timer, now) / 60 : 0;
   // Offered on tasks you haven't started: later the estimate follows what's really left.
@@ -235,13 +247,47 @@ export function TaskEditor({
 
       {!deadlineFirst && <DeadlineField value={deadline} onChange={setDeadline} />}
 
-      <View>
-        <FieldLabel>Project</FieldLabel>
-        <ChipGroup
-          options={[{ key: '', label: 'None' }, ...projects.map((p) => ({ key: p.id, label: p.name, color: p.color }))]}
-          value={projectId ?? ''}
-          onChange={(k) => setProjectId(k || undefined)}
+      {projects.length > 0 && (
+        <View>
+          <FieldLabel>Project</FieldLabel>
+          <ChipGroup
+            options={[{ key: '', label: 'None' }, ...projects.map((p) => ({ key: p.id, label: p.name, color: p.color }))]}
+            value={projectId ?? ''}
+            onChange={(k) => setProjectId(k || undefined)}
+          />
+        </View>
+      )}
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setMore((v) => !v)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingVertical: 6 }}
+      >
+        <Icon
+          name="chevron-forward"
+          size={18}
+          color={t.accent}
+          style={{ transform: [{ rotate: more ? '90deg' : '0deg' }], ...(blend() ? ({ transitionProperty: 'transform', transitionDuration: '220ms' } as object) : {}) }}
         />
+        <Text style={{ color: t.accent, fontSize: 16, fontWeight: '700' }}>Steps, repeat, priority, notes</Text>
+      </Pressable>
+      <Collapse open={more} style={{ gap: 16 }}>
+      <View>
+        <FieldLabel>Steps</FieldLabel>
+        <StepsField steps={steps} onChange={setSteps} />
+      </View>
+
+      <View>
+        <FieldLabel>Repeat</FieldLabel>
+        <ChipGroup
+          options={[{ key: '', label: 'Never' }, ...REPEATS] as { key: Repeat | ''; label: string }[]}
+          value={repeat ?? ''}
+          onChange={(k) => {
+            setRepeat(k || undefined);
+            if (k && deadline === undefined) setDeadline(addDays(startOfDay(Date.now()), 1) + 17 * 3600_000); // it repeats from a deadline
+          }}
+        />
+        {repeat && <Text style={{ color: t.sub, fontSize: 13, marginTop: 6 }}>Tick it off and the next one appears, with its new deadline.</Text>}
       </View>
 
       <View>
@@ -266,6 +312,7 @@ export function TaskEditor({
         multiline
         style={{ backgroundColor: t.card, color: t.text, fontSize: 15, padding: 14, borderRadius: 14, minHeight: 80, textAlignVertical: 'top' }}
       />
+      </Collapse>
 
       {task && (
         <View style={{ backgroundColor: t.card, borderRadius: 14, padding: 14, gap: 12 }}>

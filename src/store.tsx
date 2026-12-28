@@ -7,6 +7,7 @@ import { AppState, Platform } from 'react-native';
 import * as CalendarApi from './calendar';
 import { setMotionPref } from './ui';
 import { editTask, trackTime, withBase } from './pace';
+import { finishTask } from './repeat';
 import { buildPlan, loggedSecNow, planSignature, sessionSec } from './scheduler';
 import { busyKey, buildSyncEvents, dedupeBusy, looksAllDay, parseBusyText, parseShortcutReturn, shortcutUrl } from './shortcutBridge';
 import { withThemeNote } from './widgetTheme';
@@ -87,6 +88,7 @@ export interface Store {
   keepTimer: () => void;
   /** The estimate is used up: this much is still to do. */
   needsMore: (taskId: string, min: number) => void;
+  tickStep: (taskId: string, stepId: string) => void;
 
   updateSettings: (patch: Partial<Settings>) => void;
   connectCalendar: () => Promise<boolean>;
@@ -644,6 +646,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (task) updateTask(id, { estimateMin: Math.ceil(loggedSecNow(task, ref.current.timer, Date.now()) / 60) + min });
   };
 
+  const tickStep: Store['tickStep'] = (id, stepId) => {
+    const task = ref.current.tasks.find((x) => x.id === id);
+    if (task?.steps) updateTask(id, { steps: task.steps.map((x) => (x.id === stepId ? { ...x, done: !x.done } : x)) });
+  };
+
   /** Moves the task to Deleted (restorable). */
   const deleteTask: Store['deleteTask'] = (id) => {
     const at = Date.now();
@@ -671,11 +678,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const setDone: Store['setDone'] = (id, done) => {
     const at = Date.now();
     const tm = ref.current.timer;
-    setTasksS((xs) =>
-      (tm?.taskId === id ? commitTimer(xs, tm, at) : xs).map((x) =>
-        x.id === id ? { ...x, done, doneAt: done ? at : undefined } : x
-      )
-    );
+    bury(finishTask(ref.current.allTasks, id, done, at).removed);
+    setTasksS((xs) => finishTask(tm?.taskId === id ? commitTimer(xs, tm, at) : xs, id, done, at).tasks);
     if (done && tm?.taskId === id) setTimer(null);
     if (done) setPaused((p) => (p === id ? null : p));
     if (done) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -820,6 +824,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     fixTimer,
     keepTimer,
     needsMore,
+    tickStep,
     updateSettings,
     connectCalendar,
     refreshBusy,

@@ -9,6 +9,14 @@ export interface Project {
   updatedAt?: number; // last change on any device (for iCloud Drive sync)
 }
 
+export interface Step {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+export type Repeat = 'day' | 'weekday' | 'week' | '2weeks' | 'month';
+
 export interface Task {
   id: string;
   projectId?: string;
@@ -27,6 +35,12 @@ export interface Task {
   updatedAt?: number; // last change on any device (for iCloud Drive sync)
   /** Time tracked on one day (the latest one worked on), so today's share can be finished for today. */
   today?: { day: string; sec: number };
+  steps?: Step[];
+  /** Comes back after it's done, with the next deadline. */
+  repeat?: Repeat;
+  repeatDay?: number; // monthly: the day of the month it started on (31 stays 31 after a short month)
+  series?: string; // id of the first task of a repeating one
+  nextId?: string; // the next round, made when this one was ticked off
   /** "Not now": don't plan it before this moment. */
   notBefore?: number;
   /** When the current estimate and deadline were set, and the minutes tracked by then: the pace is measured from here. */
