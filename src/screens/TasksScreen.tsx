@@ -177,7 +177,7 @@ export function TasksScreen({
       </Screen>
 
       <View style={{ position: 'absolute', right: 20, bottom: 24 }}>
-        <RoundButton icon="add" filled size={60} onPress={() => onNewTask()} />
+        <RoundButton icon="add" filled size={60} onPress={() => onNewTask()} label="Add a task" />
       </View>
     </View>
   );

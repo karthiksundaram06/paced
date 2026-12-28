@@ -724,6 +724,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (tm?.taskId === taskId) return;
     if (tm) setTasksS((xs) => commitTimer(xs, tm, at));
     setTimer({ taskId, startedAt: at });
+    // Starting it after all ends a "Not now".
+    if (ref.current.tasks.find((x) => x.id === taskId)?.notBefore) setTasksS((xs) => xs.map((x) => (x.id === taskId ? { ...x, notBefore: undefined } : x)));
     setPaused(null);
     setNow(at);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});

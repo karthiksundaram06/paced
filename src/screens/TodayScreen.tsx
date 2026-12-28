@@ -9,13 +9,13 @@ import { Screen } from '../components/Screen';
 import { Answers, MoreTime } from '../components/MoreTime';
 import { deadlineLine } from '../components/TaskRow';
 import { clock, duration, longDate, relative, stopwatch, when } from '../format';
-import { longSession } from '../pace';
+import { longSession, putOffChoices } from '../pace';
 import { addDays, loggedSecNow, MIN, startOfDay, trackedTodaySec } from '../scheduler';
 import { IS_WEB, useStore } from '../store';
 import { flipProps } from '../flip';
 import { useTheme } from '../theme';
 import type { Task } from '../types';
-import { Button, Card, Empty, FloatingBar, Icon, Muted, Progress, RollText, SectionTitle, SlideIn, StatusPill } from '../ui';
+import { Button, Card, Collapse, Empty, FloatingBar, Icon, Muted, Progress, RollText, RoundButton, SectionTitle, SlideIn, StatusPill } from '../ui';
 
 type AgendaItem =
   | { kind: 'event'; start: number; end: number; title: string; color?: string }
@@ -32,8 +32,9 @@ export function TodayScreen({
 }) {
   const t = useTheme();
   const s = useStore();
-  // "Deleted · Undo" bar after using the trash button
-  const [undo, setUndo] = useState<{ id: string; title: string } | null>(null);
+  // "Moved to tomorrow · Undo" bar after "Not now"
+  const [undo, setUndo] = useState<{ id: string; text: string; before?: number } | null>(null);
+  const [putOff, setPutOff] = useState<string | null>(null); // the task whose "Not now" choices are open
   // Day picked in the week strip; the Schedule section shows that day.
   const [selectedDay, setSelectedDay] = useState(() => startOfDay(Date.now()));
   // Picking another day slides its schedule in from that side; the Up next card slides in when its task changes.
@@ -80,11 +81,13 @@ export function TodayScreen({
   const nextTask = nextBlock ? taskById.get(nextBlock.taskId) : undefined;
 
   // Out of estimate but not done: Paced asks how much longer (in the card itself when it's the current or next task).
-  const overruns = tasks.filter((x) => plan.tasks[x.id]?.overrun && x.id !== activeTask?.id && (!!activeTask || x.id !== nextTask?.id));
+  const overruns = tasks.filter((x) => plan.tasks[x.id]?.overrun && !((x.notBefore ?? 0) > now) && x.id !== activeTask?.id && (!!activeTask || x.id !== nextTask?.id));
   const forgotten = isRunning && longSession(timer, now);
   const elapsedMin = timer ? (now - timer.startedAt) / MIN : 0;
   const workedToday = tasks.reduce((m, x) => m + trackedTodaySec(x, timer, now), 0) / 60;
   const todayDone = !!nextBlock && nextBlock.start >= dayEnd && workedToday >= 5;
+
+  const later = nextTask ? putOffChoices(now, s.settings, plan.tasks[nextTask.id]?.deadline) : [];
 
   // Every open deadline, tasks and projects, soonest (or overdue) first.
   type DeadlineItem = { key: string; title: string; deadline: number; color: string; detail: string; status: import('../types').RiskStatus; open: () => void };
@@ -310,17 +313,24 @@ export function TodayScreen({
                     ? `DONE FOR TODAY · NEXT ${when(nextBlock.start, now).toUpperCase()}`
                     : `UP NEXT · ${relative(nextBlock.start, now).toUpperCase()}`}
               </Text>
-              <Pressable
-                hitSlop={12}
-                accessibilityLabel="Delete task"
-                onPress={() => {
-                  s.deleteTask(nextTask.id);
-                  setUndo({ id: nextTask.id, title: nextTask.title });
-                }}
-              >
-                <Icon name="trash-outline" size={20} color={t.faint} />
-              </Pressable>
+              {later.length > 0 && (
+                <Pressable hitSlop={12} accessibilityRole="button" onPress={() => setPutOff(putOff === nextTask.id ? null : nextTask.id)}>
+                  <Text style={{ color: t.accent, fontWeight: '700', fontSize: 14 }}>{putOff === nextTask.id ? 'Keep it' : 'Not now'}</Text>
+                </Pressable>
+              )}
             </View>
+            <Collapse open={putOff === nextTask.id}>
+              <Answers
+                options={later.map((c) => ({
+                  label: c.label,
+                  onPress: () => {
+                    setPutOff(null);
+                    setUndo({ id: nextTask.id, text: `${nextTask.title}: ${when(c.until, now).toLowerCase()}`, before: nextTask.notBefore });
+                    s.updateTask(nextTask.id, { notBefore: c.until });
+                  },
+                }))}
+              />
+            </Collapse>
             <Pressable onPress={() => onOpenTask(nextTask)}>
               <Text style={{ color: t.text, fontSize: 20, fontWeight: '800' }}>{nextTask.title}</Text>
             </Pressable>
@@ -464,18 +474,21 @@ export function TodayScreen({
           </>
         )}
       </Screen>
-      {/* "Deleted · Undo" slides up from the bottom and slips away after a few seconds */}
+      <View style={{ position: 'absolute', right: 20, bottom: 24 }}>
+        <RoundButton icon="add" filled size={60} onPress={onNewTask} label="Add a task" />
+      </View>
+      {/* "Moved · Undo" slides up from the bottom and slips away after a few seconds */}
       <FloatingBar>
         {undo ? (
           <>
-            <Icon name="trash-outline" size={18} color={t.sub} />
+            <Icon name="time-outline" size={18} color={t.sub} />
             <Text style={{ color: t.text, flex: 1 }} numberOfLines={1}>
-              Deleted "{undo.title}"
+              {undo.text}
             </Text>
             <Pressable
               hitSlop={10}
               onPress={() => {
-                s.restoreTask(undo.id);
+                s.updateTask(undo.id, { notBefore: undo.before });
                 setUndo(null);
               }}
             >

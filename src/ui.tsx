@@ -442,9 +442,12 @@ export function RoundButton({
   color,
   filled,
   size = 40,
+  label,
 }: {
   icon: IconName;
   onPress: () => void;
+  /** What it does, for VoiceOver. */
+  label?: string;
   color?: string;
   filled?: boolean;
   size?: number;
@@ -456,6 +459,8 @@ export function RoundButton({
     <Pressable
       onPress={onPress}
       hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={label}
       style={({ pressed }) => [
         {
           width: size,

@@ -2,8 +2,8 @@
  * What a task remembers about your pace: time tracked today, when its plan was last set, and
  * how to add tracked time or an edit without losing either.
  */
-import { dayKey, LONG_SESSION_SEC, startOfDay } from './scheduler';
-import type { RunningTimer, Task } from './types';
+import { addDays, dayKey, HOUR, LONG_SESSION_SEC, MIN, startOfDay } from './scheduler';
+import type { RunningTimer, Settings, Task } from './types';
 
 export { dayKey };
 
@@ -85,4 +85,26 @@ export function paceText(p: RealPace): string {
   if (p.ratio >= 1.15) return `You usually take ${p.ratio}× as long as you guess${where}`;
   if (p.ratio <= 0.85) return `You're usually faster than you guess${where} (${p.ratio}×)`;
   return `Your guesses are about right${where}`;
+}
+
+/* ---------- "Not now" ---------- */
+
+const EVENING = 19;
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** When to come back to a task you don't want now. Only moments you work, before its deadline. */
+export function putOffChoices(now: number, settings: Settings, deadline = Infinity): { label: string; until: number }[] {
+  const today = startOfDay(now);
+  const endMin = settings.dayEndMin > settings.dayStartMin ? settings.dayEndMin : settings.dayEndMin + 24 * 60;
+  const lastStart = today + (endMin - settings.minChunkMin) * MIN;
+  const out: { label: string; until: number }[] = [];
+  const soon = now + 2 * HOUR;
+  const evening = today + EVENING * HOUR;
+  if (soon <= lastStart) out.push({ label: 'In 2 hours', until: soon });
+  if (evening > soon && evening <= lastStart) out.push({ label: 'This evening', until: evening });
+  let day = addDays(today, 1);
+  for (let i = 0; i < 7 && !settings.workDays.includes(new Date(day).getDay()); i++) day = addDays(day, 1);
+  const label = day === addDays(today, 1) ? 'Tomorrow' : WEEKDAYS[new Date(day).getDay()];
+  out.push({ label, until: day + settings.dayStartMin * MIN });
+  return out.filter((c) => c.until < deadline);
 }

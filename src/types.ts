@@ -27,6 +27,8 @@ export interface Task {
   updatedAt?: number; // last change on any device (for iCloud Drive sync)
   /** Time tracked on one day (the latest one worked on), so today's share can be finished for today. */
   today?: { day: string; sec: number };
+  /** "Not now": don't plan it before this moment. */
+  notBefore?: number;
   /** When the current estimate and deadline were set, and the minutes tracked by then: the pace is measured from here. */
   base?: { at: number; min: number };
 }

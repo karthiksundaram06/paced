@@ -248,6 +248,15 @@ export function buildPlan({ tasks, projects, busy, settings, timer, now }: PlanI
     let rem = remaining;
     const blocks: WorkBlock[] = [];
 
+    // "Not now": only the free time after that moment is open to this task.
+    const from = task.notBefore !== undefined && task.notBefore > now ? roundUp(task.notBefore, 5 * MIN) : 0;
+    const cut = from ? slots.findIndex((sl) => sl.start < from && sl.end > from) : -1;
+    if (cut >= 0) {
+      slots.splice(cut + 1, 0, { start: from, end: slots[cut].end });
+      slots[cut].end = Math.max(slots[cut].start, from - settings.breakMin * MIN);
+    }
+    const mine = from ? slots.filter((sl) => sl.start >= from) : slots;
+
     // Put up to `budget` minutes of this task into a free slot, never past `until`.
     // Blocks follow the min/max size rules and leave no crumb smaller than the minimum.
     const fill = (
@@ -280,7 +289,7 @@ export function buildPlan({ tasks, projects, busy, settings, timer, now }: PlanI
     };
     const fillDay = (day: number, opts: Parameters<typeof fill>[1] & { budget: number }): number => {
       let placed = 0;
-      for (const sl of slots) {
+      for (const sl of mine) {
         if (placed >= opts.budget || rem <= 0) break;
         if (startOfDay(sl.start) !== day || (opts.until !== undefined && sl.start >= opts.until)) continue;
         placed += fill(sl, { ...opts, budget: opts.budget - placed });
@@ -293,7 +302,7 @@ export function buildPlan({ tasks, projects, busy, settings, timer, now }: PlanI
     // Days you could still work on it before the deadline (today counts if you already did some).
     const openDays: number[] = [];
     if (deadline !== undefined) {
-      for (const [d, m] of freeByDay(slots, deadline)) if (Math.min(m, roomOn(d)) >= Math.min(settings.minChunkMin, rem)) openDays.push(d);
+      for (const [d, m] of freeByDay(mine, deadline)) if (Math.min(m, roomOn(d)) >= Math.min(settings.minChunkMin, rem)) openDays.push(d);
       if (did > 0 && !openDays.includes(today)) openDays.push(today);
       openDays.sort((x, y) => x - y);
     }
@@ -320,13 +329,13 @@ export function buildPlan({ tasks, projects, busy, settings, timer, now }: PlanI
     }
     if (deadline !== undefined) {
       // What didn't go in evenly: anywhere before the deadline (today last, if its share is done).
-      for (const sl of slots) if (rem > 0 && sl.start < deadline && !(shareDone && startOfDay(sl.start) === today)) fill(sl, { until: deadline });
-      for (const sl of slots) if (rem > 0 && sl.start < deadline) fill(sl, { until: deadline });
+      for (const sl of mine) if (rem > 0 && sl.start < deadline && !(shareDone && startOfDay(sl.start) === today)) fill(sl, { until: deadline });
+      for (const sl of mine) if (rem > 0 && sl.start < deadline) fill(sl, { until: deadline });
     }
     // Still not enough: go over the daily limit, on the least full days first.
     let overLimit = 0;
     if (deadline !== undefined && rem > 0 && dayLimit < Infinity) {
-      const tryDays = new Set(freeByDay(slots, deadline).keys());
+      const tryDays = new Set(freeByDay(mine, deadline).keys());
       while (rem > 0 && tryDays.size) {
         const day = [...tryDays].reduce((best, d) => (roomOn(d) > roomOn(best) ? d : best));
         const part = Math.min(rem, settings.maxChunkMin);
@@ -336,7 +345,7 @@ export function buildPlan({ tasks, projects, busy, settings, timer, now }: PlanI
       }
     }
     // Anything left (or no deadline at all): as early as possible.
-    for (const slot of slots) {
+    for (const slot of mine) {
       if (rem <= 0) break;
       fill(slot);
     }
@@ -355,7 +364,7 @@ export function buildPlan({ tasks, projects, busy, settings, timer, now }: PlanI
     // Spare time left before the deadline (within the daily limit) once this and everything more urgent is planned.
     let spareMin: number | undefined;
     if (deadline !== undefined && rem === 0) {
-      spareMin = [...freeByDay(slots, deadline)].reduce((m, [d, f]) => m + Math.min(f, Math.max(0, roomOn(d))), 0);
+      spareMin = [...freeByDay(mine, deadline)].reduce((m, [d, f]) => m + Math.min(f, Math.max(0, roomOn(d))), 0);
       if (status === 'ok' && spareMin < Math.max(60, remaining * 0.5)) status = 'tight';
     }
     // Behind an even pace, by enough that the days left get clearly fuller.

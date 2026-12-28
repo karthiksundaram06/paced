@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
-import { duration, when } from '../format';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { clock, duration, longDate, when } from '../format';
 import { buildPlan, loggedSecNow } from '../scheduler';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
 import type { Priority, Task } from '../types';
 import { Button, ChipGroup, FieldLabel, Icon, RoundButton, Sheet, StatusPill } from '../ui';
+import { parseQuick } from '../quickAdd';
 import { adjustedEstimate, editTask, paceText, realPace } from '../pace';
 import { DeadlineField } from './DeadlineField';
 import { Answers, MoreTime } from './MoreTime';
@@ -47,8 +48,26 @@ export function TaskEditor({
   const [priority, setPriority] = useState<Priority>(2);
   const [notes, setNotes] = useState('');
 
+  // New task: "ADM report Fri 17:00 3h" fills in the deadline and time as you type.
+  const [asTyped, setAsTyped] = useState(false);
+  const quick = useMemo(() => (task || asTyped ? { title: title.trim() } : parseQuick(title, Math.floor(now / 60000) * 60000)), [task, asTyped, title, now]);
+  const read = quick.deadline !== undefined || quick.estimateMin !== undefined;
+  const typeTitle = (text: string) => {
+    setTitle(text);
+    if (task || asTyped) return;
+    const next = parseQuick(text, now);
+    if (next.deadline !== quick.deadline) setDeadline(next.deadline);
+    if (next.estimateMin !== quick.estimateMin) setEstimateMin(next.estimateMin ?? 60);
+  };
+  const keepAsTyped = () => {
+    setAsTyped(true);
+    if (quick.deadline !== undefined) setDeadline(undefined);
+    if (quick.estimateMin !== undefined) setEstimateMin(60);
+  };
+
   useEffect(() => {
     if (!visible) return;
+    setAsTyped(false);
     setTitle(task?.title ?? initialTitle ?? '');
     setProjectId(task ? task.projectId : defaultProjectId);
     setEstimate(task?.estimateMin ?? 60);
@@ -71,7 +90,7 @@ export function TaskEditor({
   }, [visible, task, title, projectId, estimateMin, deadline, priority, tasks, projects, busy, settings, timer, now]);
 
   const save = () => {
-    const clean = title.trim();
+    const clean = quick.title;
     if (!clean) return;
     const data = { title: clean, projectId, estimateMin, guessMin, deadline, priority, notes: notes.trim() || undefined };
     if (task) store.updateTask(task.id, data);
@@ -107,13 +126,32 @@ export function TaskEditor({
     <Sheet visible={visible} title={task ? 'Edit task' : 'New task'} onClose={onClose} onSave={save} saveDisabled={!title.trim()} dirty={dirty}>
       <TextInput
         value={title}
-        onChangeText={setTitle}
+        onChangeText={typeTitle}
         placeholder="What needs doing?"
         placeholderTextColor={t.faint}
         autoFocus={!task && !initialTitle}
         returnKeyType="done"
         style={{ backgroundColor: t.card, color: t.text, fontSize: 18, fontWeight: '600', padding: 14, borderRadius: 14 }}
       />
+
+      {!task && (read || !title) && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4, marginTop: -4 }}>
+          {read ? (
+            <>
+              <Text style={{ color: t.text, fontSize: 14, flex: 1 }} numberOfLines={2}>
+                <Text style={{ fontWeight: '700' }}>{quick.title}</Text>
+                {quick.deadline !== undefined && deadline !== undefined ? ` · ${longDate(deadline)}, ${clock(deadline)}` : ''}
+                {quick.estimateMin !== undefined ? ` · ${duration(estimateMin)}` : ''}
+              </Text>
+              <Pressable hitSlop={10} accessibilityRole="button" onPress={keepAsTyped}>
+                <Text style={{ color: t.accent, fontWeight: '700', fontSize: 14 }}>Keep as typed</Text>
+              </Pressable>
+            </>
+          ) : (
+            <Text style={{ color: t.sub, fontSize: 13 }}>Type it in one line: ADM report Fri 17:00 3h</Text>
+          )}
+        </View>
+      )}
 
       {deadlineFirst && <DeadlineField value={deadline} onChange={setDeadline} label="When is it due?" expanded />}
 
@@ -141,6 +179,12 @@ export function TaskEditor({
             <View style={{ gap: 8, marginVertical: 4 }}>
               <Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>How much longer does it need?</Text>
               <MoreTime onMore={(m) => setEstimateMin(Math.ceil(logged) + m)} />
+            </View>
+          )}
+          {task?.notBefore !== undefined && task.notBefore > now && !task.done && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Text style={{ color: t.text, fontSize: 15, flex: 1 }}>Put off until {when(task.notBefore, now).toLowerCase()}</Text>
+              <Answers options={[{ label: 'Plan it now', onPress: () => store.updateTask(task.id, { notBefore: undefined }) }]} />
             </View>
           )}
           {!!line?.text && preview.tp.deadline !== undefined && !preview.tp.overrun && <Text style={{ color: t.sub, fontSize: 13 }}>{line.text}</Text>}
