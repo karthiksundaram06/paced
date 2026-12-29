@@ -238,7 +238,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
                 )}
           </Card>
           <Muted style={{ fontSize: 12, paddingHorizontal: 4 }}>
-            Which calendars count as busy is set inside the "{SHORTCUT_NAME}" shortcut.
+            Which calendars count as busy is set inside the "{SHORTCUT_NAME}" shortcut{s.sync.shortcutVersion ? ` (version ${s.sync.shortcutVersion})` : ''}.
           </Muted>
         </>
       ) : (

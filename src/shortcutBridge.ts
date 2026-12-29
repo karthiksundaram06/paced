@@ -14,6 +14,12 @@ import type { BusyInterval, Plan, Project, Task } from './types';
 
 export const SHORTCUT_NAME = 'Paced Sync';
 export const BUSY_HEADER = 'PACED-BUSY';
+/** Version of the shortcut we hand out (link and guide). It sends it after the header: "PACED-BUSY 1". Shortcuts from before that count as 0. */
+export const SHORTCUT_VERSION = 1;
+/** Oldest version that still works. Raise it only when friends really need the new one: they get a card on Today. */
+export const MIN_SHORTCUT = 0;
+export const shortcutOutdated = (version: number | undefined, min = MIN_SHORTCUT): boolean => version !== undefined && version < min;
+const HEADER_LINE = /^PACED-BUSY\s*(\d*)$/i;
 export const SYNC_DAYS = 14;
 /** Where the shortcut sends you back to, with your events in ?result= */
 export const PACED_URL = 'https://karthiksundaram06.github.io/paced/';
@@ -204,13 +210,16 @@ export interface ParsedBusy {
    * the Paced calendar and writes one set, so copies mean a shortcut is adding them somewhere else.
    */
   ownCopies: number;
+  /** Which Paced Sync sent it (0: from before versions). */
+  version: number;
 }
 
 /** Returns null when the text isn't from the Paced Sync shortcut at all. */
 export function parseBusyText(text: string): ParsedBusy | null {
   const lines = text.replace(/\r/g, '').split('\n');
-  const start = lines.findIndex((l) => l.trim() === BUSY_HEADER);
+  const start = lines.findIndex((l) => HEADER_LINE.test(l.trim()));
   if (start < 0) return null;
+  const version = Number(HEADER_LINE.exec(lines[start].trim())![1] || 0);
   const busy: BusyInterval[] = [];
   const deadlines: ParsedBusy['deadlines'] = [];
   let skipped = 0;
@@ -241,5 +250,5 @@ export function parseBusyText(text: string): ParsedBusy | null {
   }
   busy.sort((x, y) => x.start - y.start);
   const unique = dedupeBusy(busy);
-  return { busy: unique, skipped, duplicates: busy.length - unique.length, deadlines, ownCopies: ownLines - own.size };
+  return { busy: unique, skipped, duplicates: busy.length - unique.length, deadlines, ownCopies: ownLines - own.size, version };
 }

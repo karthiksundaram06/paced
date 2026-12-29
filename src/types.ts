@@ -99,6 +99,7 @@ export interface SyncState {
   backupAt?: number; // web: when the newest iCloud Drive backup seen so far was saved
   backupReadAt?: number; // web: when a backup last came back from the shortcut
   backupSetup?: boolean; // web: the shortcut has the iCloud Drive backup steps (guide Part 4)
+  shortcutVersion?: number; // web: version of the Paced Sync shortcut that last answered
 }
 
 export interface BusyInterval {

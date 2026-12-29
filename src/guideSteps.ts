@@ -1,5 +1,5 @@
 import { BACKUP_FILE } from './backup';
-import { BUSY_HEADER, PACED_URL, RETURN_PREFIX, SHORTCUT_NAME } from './shortcutBridge';
+import { BUSY_HEADER, PACED_URL, RETURN_PREFIX, SHORTCUT_NAME, SHORTCUT_VERSION } from './shortcutBridge';
 
 /**
  * iCloud link to the finished "Paced Sync" shortcut (Shortcuts → Paced Sync → Share → Copy iCloud Link).
@@ -57,7 +57,7 @@ export const GUIDE: GuideSection[] = [
       'Add "Repeat with Each" for those Calendar Events.',
       'Inside, add "Text". Insert Repeat Item, tap it → Start Date → Date Format: ISO 8601, turn on Include ISO 8601 Time. Type |  then insert Repeat Item → End Date (same ISO 8601 format). Type |  then insert Repeat Item → Title.',
       'After "End Repeat", add "Combine Text": combine Repeat Results with New Lines.',
-      `Add another "Text": type ${BUSY_HEADER}, press return, then insert Combined Text.`,
+      `Add another "Text": type ${BUSY_HEADER} ${SHORTCUT_VERSION}, press return, then insert Combined Text.`,
       'Add "URL Encode" (it encodes that Text).',
       `Add "URL" (the plain one, blue link icon). Replace its address with ${RETURN_PREFIX}  and straight after "result=" insert URL Encoded Text. Nothing after it.`,
       'Add "Open URLs". It should say "Open URL". (If you get "sharing … Calendar items is not allowed": Settings app → Apps → Shortcuts → Advanced → turn on Allow Sharing Large Amounts of Data.)',

@@ -16,6 +16,7 @@ import { clock, duration, longDate, relative, stopwatch, when, whenIn } from '..
 import { longSession, putOffChoices } from '../pace';
 import { nextStep, stepsDone } from '../repeat';
 import { addDays, loggedSecNow, MIN, startOfDay, trackedTodaySec } from '../scheduler';
+import { shortcutOutdated } from '../shortcutBridge';
 import { IS_WEB, useStore } from '../store';
 import { flipProps } from '../flip';
 import { useTheme } from '../theme';
@@ -157,6 +158,16 @@ export function TodayScreen({
       >
         <WeekStrip selected={selectedDay} onSelect={setSelectedDay} />
         {IS_WEB && s.notice && !s.notice.ok && <CalendarSyncCard compact onOpenGuide={onOpenGuide} />}
+        {shortcutOutdated(s.sync.shortcutVersion) && (
+          <Card style={{ gap: 10 }}>
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <Icon name="sync" color={t.accent} size={20} />
+              <Text style={{ color: t.text, fontSize: 16, fontWeight: '700', flex: 1 }}>Your shortcut is out of date</Text>
+            </View>
+            <Muted style={{ fontSize: 13 }}>Swap it for the new one to keep your calendar in sync. Your tasks stay as they are.</Muted>
+            <Button title="Show me how" kind="soft" onPress={onOpenGuide} />
+          </Card>
+        )}
         {!IS_WEB && permission !== 'granted' && (
           <Card style={{ gap: 10, borderWidth: 1, borderColor: t.accent + '55' }}>
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>

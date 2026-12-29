@@ -67,7 +67,7 @@ The same steps are inside the app (Settings → Shortcut setup guide).
 17. Add "Repeat with Each" for those Calendar Events.
 18. Inside, add "Text". Insert Repeat Item, tap it → Start Date → Date Format: ISO 8601, turn on Include ISO 8601 Time. Type |  then insert Repeat Item → End Date (same ISO 8601 format). Type |  then insert Repeat Item → Title.
 19. After "End Repeat", add "Combine Text": combine Repeat Results with New Lines.
-20. Add another "Text": type PACED-BUSY, press return, then insert Combined Text.
+20. Add another "Text": type PACED-BUSY 1, press return, then insert Combined Text.
 21. Add "URL Encode" (it encodes that Text).
 22. Add "URL" (the plain one, blue link icon). Replace its address with https://karthiksundaram06.github.io/paced/#sync=done&result=  and straight after "result=" insert URL Encoded Text. Nothing after it.
 23. Add "Open URLs". It should say "Open URL". (If you get "sharing … Calendar items is not allowed": Settings app → Apps → Shortcuts → Advanced → turn on Allow Sharing Large Amounts of Data.)
@@ -109,7 +109,7 @@ The same steps are inside the app (Settings → Shortcut setup guide).
 ### If something doesn't work
 
 - **"Shortcut not found"**: the shortcut's name must be exactly `Paced Sync`.
-- **Paced opens but says the events aren't from the shortcut**: the second Text action must start with the line `PACED-BUSY`, and the URL action must end with `#sync=done&result=` followed by *URL Encoded Text*.
+- **Paced opens but says the events aren't from the shortcut**: the second Text action must start with the line `PACED-BUSY 1`, and the URL action must end with `#sync=done&result=` followed by *URL Encoded Text*.
 - **"Dates are unreadable"**: in Part 2's Text action, Start Date and End Date need Date Format **ISO 8601** with **Include ISO 8601 Time** on.
 - **Safari says "URI Too Long"**: the address in the URL action has `?sync=` instead of `#sync=`.
 - **Shortcut runs but you stay in Shortcuts**: the last action must be **Open URLs** with the Paced address.

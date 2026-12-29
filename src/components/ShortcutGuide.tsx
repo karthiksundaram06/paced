@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { GUIDE, QUICK_AFTER, QUICK_BEFORE, SHORTCUT_LINK } from '../guideSteps';
-import { SHORTCUT_NAME } from '../shortcutBridge';
+import { SHORTCUT_NAME, shortcutOutdated } from '../shortcutBridge';
+import { useStore } from '../store';
 import { useTheme } from '../theme';
 import { Button, Card, Collapse, Muted, Sheet } from '../ui';
 
@@ -9,6 +10,7 @@ export function ShortcutGuide({ visible, onClose }: { visible: boolean; onClose:
   const t = useTheme();
   const [byHand, setByHand] = useState(false);
   const quick = !!SHORTCUT_LINK;
+  const outdated = shortcutOutdated(useStore().sync.shortcutVersion);
   return (
     <Sheet visible={visible} title="Connect your calendar" onClose={onClose} onSave={onClose} saveLabel="Done">
       <Card style={{ gap: 6, backgroundColor: t.accent + '14' }}>
@@ -19,6 +21,13 @@ export function ShortcutGuide({ visible, onClose }: { visible: boolean; onClose:
           Paced with them. Make it your Paced icon and every open syncs by itself.
         </Muted>
       </Card>
+      {outdated && (
+        <Card>
+          <Text style={{ color: t.text, lineHeight: 21, fontSize: 15 }}>
+            Your {SHORTCUT_NAME} is an old version. Delete it in Shortcuts first, then do these steps. Your tasks and your "Paced" calendar stay as they are.
+          </Text>
+        </Card>
+      )}
       {quick && (
         <View style={{ gap: 8 }}>
           <StepRow n={1} text={QUICK_BEFORE} />

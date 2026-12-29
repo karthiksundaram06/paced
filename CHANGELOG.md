@@ -24,6 +24,7 @@ One version per week that had updates. The current version is shown at the botto
 - Calmer countdowns: only the main card and the running timer show seconds. Lists show days and hours (4d 11h).
 - Finish your last task and Today says All done, with how much you worked and finished.
 - Shorter Settings: work blocks, suggested deadlines, backup and data, the Lock Screen countdown and How Paced plans fold away under More.
+- Paced now knows which version of the Paced Sync shortcut you have (Settings → Calendar), and tells you if it ever gets too old.
 
 ## Version 6 · 14 Dec 2026
 

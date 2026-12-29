@@ -468,7 +468,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     // With the backup steps, the shortcut's reply starts with the backup file's line (empty until the first save).
     if (backup.found || /^\r?\n/.test(text)) setSync((x) => (x.backupSetup ? x : { ...x, backupSetup: true }));
     setRestorable(backup.tasks === 0 && backup.projects === 0 && parsed.deadlines.length > 0 ? parsed.deadlines : null);
-    setSync((x) => ({ ...x, pendingPaste: false, lastError: undefined }));
+    setSync((x) => ({ ...x, pendingPaste: false, lastError: undefined, shortcutVersion: parsed.version }));
     setNow(Date.now());
     const extra =
       (parsed.skipped ? ` (${parsed.skipped} skipped: unreadable dates)` : '') +
