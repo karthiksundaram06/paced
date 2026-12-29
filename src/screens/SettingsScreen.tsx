@@ -14,7 +14,7 @@ import { WEEKDAY_SHORT, duration, relative } from '../format';
 import { startOfDay } from '../scheduler';
 import { IS_WEB, useStore } from '../store';
 import { ACCENTS, useTheme } from '../theme';
-import { Button, Card, Chip, ChipGroup, Divider, Icon, Muted, SectionTitle, Sheet, Toggle } from '../ui';
+import { blend, Button, Card, Chip, ChipGroup, Collapse, Divider, Icon, Muted, SectionTitle, Sheet, Toggle } from '../ui';
 import { CURRENT_VERSION, releaseDate, RELEASES } from '../changelog';
 
 const FONTS: { key: 'system' | 'inter' | 'serif' | 'mono'; name: string; note: string; preview: string }[] = [
@@ -34,6 +34,34 @@ const THEMES: { key: 'system' | 'light' | 'dark'; label: string }[] = [
   { key: 'light', label: 'Light' },
   { key: 'dark', label: 'Dark' },
 ];
+/** A settings row that opens in place. Closed, it shows what's set. */
+function Fold({ title, value, children }: { title: string; value?: string; children: React.ReactNode }) {
+  const t = useTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ borderTopWidth: title === 'Work blocks' ? 0 : 0.5, borderTopColor: t.border }}>
+      <Pressable
+        accessibilityRole="button"
+        aria-expanded={open}
+        onPress={() => setOpen((v) => !v)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, minHeight: 52 }}
+      >
+        <Text style={{ color: t.text, fontSize: 16, flex: 1 }}>{title}</Text>
+        {!!value && !open && <Muted style={{ fontSize: 15 }}>{value}</Muted>}
+        <Icon
+          name="chevron-forward"
+          size={18}
+          color={t.faint}
+          style={{ transform: [{ rotate: open ? '90deg' : '0deg' }], ...(blend() ? ({ transitionProperty: 'transform', transitionDuration: '220ms' } as object) : {}) }}
+        />
+      </Pressable>
+      <Collapse open={open} style={{ gap: 14, paddingHorizontal: 16, paddingTop: 2, paddingBottom: 18 }}>
+        {children}
+      </Collapse>
+    </View>
+  );
+}
+
 const EARLY_REMINDERS = [0, 30, 60, 120, 1440];
 const earlyLabel = (v: number) => (v === 0 ? 'Off' : v === 1440 ? '1 day' : v >= 60 ? `${v / 60} h` : `${v} min`);
 
@@ -153,7 +181,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
         <Divider />
         <View>
           <Text style={{ color: t.text, fontSize: 16 }}>Theme</Text>
-          <Muted style={{ fontSize: 13, marginTop: 2 }}>System follows your device's light or dark setting. Chosen for this device only.</Muted>
+          <Muted style={{ fontSize: 13, marginTop: 2 }}>For this device only.</Muted>
           <ChipGroup
             options={THEMES}
             value={settings.appearance ?? 'system'}
@@ -165,7 +193,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
         <View>
           <Text style={{ color: t.text, fontSize: 16 }}>Animations</Text>
           <Muted style={{ fontSize: 13, marginTop: 2 }}>
-            Follow device: still when Reduce Motion is on (Settings → Accessibility → Motion). Always on: Paced animates anyway. Off: nothing moves.
+            Follow device stops them when Reduce Motion is on.
           </Muted>
           <ChipGroup options={MOTION} value={settings.motion ?? 'follow'} onChange={(k) => updateSettings({ motion: k })} style={{ marginTop: 8 }} />
         </View>
@@ -185,14 +213,14 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
           <Card style={{ gap: 12 }}>
             {row(
               'Work blocks in Calendar',
-              'Off: Calendar shows each deadline on its day, nothing else. On: it also shows the study and work blocks Paced plans before each deadline (Today always shows them).',
+              'Also show the work Paced plans, not just the deadlines.',
               <Toggle label="Work blocks in Calendar" value={settings.calendarBlocks} onValueChange={(v) => updateSettings({ calendarBlocks: v })} />
             )}
             <Divider />
             <View>
               <Text style={{ color: t.text, fontSize: 16 }}>Early reminder</Text>
               <Muted style={{ fontSize: 13, marginTop: 2 }}>
-                Calendar also alerts you this long before each deadline, besides the alert at the deadline itself.
+                An extra Calendar alert this long before each deadline.
               </Muted>
               {chips(EARLY_REMINDERS, settings.earlyReminderMin ?? 60, (v) => updateSettings({ earlyReminderMin: v }), earlyLabel)}
             </View>
@@ -200,21 +228,18 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
             {s.sync.backupSetup || s.sync.backupAt
               ? row(
                   'Sync automatically',
-                  'On: about 20 seconds after you stop changing tasks, Paced saves them to iCloud Drive and your Calendar by itself (Shortcuts flashes for a moment), and your other Apple devices pick them up when you open Paced there. Off: pull Today down when you want to save.',
+                  'Saves to iCloud and Calendar about 20 seconds after your last change. Off: pull Today down to save.',
                   <Toggle label="Sync automatically" value={settings.autoSync !== false} onValueChange={(v) => updateSettings({ autoSync: v, autoWrite: false })} />
                 )
               : row(
                   'Update Calendar automatically',
-                  'On: a few seconds after you add, finish or delete a task, Paced updates your Calendar (Shortcuts opens for a moment). It never does this just because you opened Paced. Off: tap Sync now when you want it. Either way, your events refresh in the background whenever you open Paced from its icon.',
+                  'Updates Calendar a few seconds after each change. Off: tap Sync now.',
                   <Toggle label="Update Calendar automatically" value={settings.autoWrite} onValueChange={(v) => updateSettings({ autoWrite: v })} />
                 )}
           </Card>
           <Muted style={{ fontSize: 12, paddingHorizontal: 4 }}>
-            Which calendars count as busy is set inside the "{SHORTCUT_NAME}" shortcut (Find Calendar Events filters). For the alerts,
-            set its Add New Event alert to "At time of event" once; when they come is set here.
+            Which calendars count as busy is set inside the "{SHORTCUT_NAME}" shortcut.
           </Muted>
-          <SectionTitle>Lock Screen countdown</SectionTitle>
-          <WidgetCard />
         </>
       ) : (
       <Card style={{ gap: 12 }}>
@@ -315,11 +340,12 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
         </View>
       </Card>
 
-      <SectionTitle>Work blocks</SectionTitle>
-      <Card style={{ gap: 14 }}>
+      <SectionTitle>More</SectionTitle>
+      <Card style={{ padding: 0, overflow: 'hidden' }}>
+        <Fold title="Work blocks" value={`${duration(settings.minChunkMin)} to ${duration(settings.maxChunkMin)}`}>
         {row(
           'Spread work out',
-          'On: each task is split evenly over the days before its deadline (3 h of exam prep due in 6 days becomes 30 min a day). Off: Paced plans it as early as possible.',
+          'A bit every day until the deadline. Off: as early as possible.',
           <Toggle label="Spread work out" value={settings.spreadWork} onValueChange={(v) => updateSettings({ spreadWork: v })} />
         )}
         <Divider />
@@ -337,10 +363,8 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
           <Text style={{ color: t.text, fontSize: 16 }}>Break after each block</Text>
           {chips([0, 5, 10, 15], settings.breakMin, (v) => updateSettings({ breakMin: v }), (v) => (v ? `${v} min` : 'None'))}
         </View>
-      </Card>
-
-      <SectionTitle>Deadlines</SectionTitle>
-      <Card style={{ gap: 14 }}>
+        </Fold>
+        <Fold title="Suggested deadlines" value={`${settings.bufferPct}% margin`}>
         <View>
           <Text style={{ color: t.text, fontSize: 16 }}>Safety margin on suggested deadlines</Text>
           <Muted style={{ fontSize: 12 }}>Added on top of the projected finish time, because things take longer than planned</Muted>
@@ -350,10 +374,8 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
           <Text style={{ color: t.text, fontSize: 16 }}>Plan ahead</Text>
           {chips([14, 28, 42, 60], settings.horizonDays, (v) => updateSettings({ horizonDays: v }), (v) => `${v} days`)}
         </View>
-      </Card>
-
-      <SectionTitle>Data</SectionTitle>
-      <Card style={{ gap: 10 }}>
+        </Fold>
+        <Fold title="Backup and data" value={IS_WEB ? (s.sync.backupAt ? `Saved ${relative(s.sync.backupAt, s.now)}` : 'Not backed up') : ''}>
         {IS_WEB && (
           <>
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
@@ -414,10 +436,13 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
             confirmAction('Delete everything?', 'This removes every task and project from Paced. It cannot be undone.', 'Delete', () => s.resetAll())
           }
         />
-      </Card>
-
-      <SectionTitle>How Paced plans</SectionTitle>
-      <Card>
+        </Fold>
+        {IS_WEB && deviceHasShortcuts() && (
+          <Fold title="Lock Screen countdown">
+            <WidgetCard />
+          </Fold>
+        )}
+        <Fold title="How Paced plans">
         <Muted style={{ lineHeight: 20 }}>
           Paced takes your free time (working hours minus calendar events and lunch, up to your daily limit) and fills it with your tasks, earliest deadline first (spread evenly over the days before each deadline, if that's on), using
           the time each task has left: your estimate minus what the timer has tracked. Once today's share of a task is done, the rest waits
@@ -426,6 +451,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
           finish time plus a safety margin. Whenever your calendar or tasks change, the plan reshuffles and your "Paced" calendar is
           rewritten.
         </Muted>
+        </Fold>
       </Card>
 
       <Pressable

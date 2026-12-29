@@ -28,7 +28,7 @@ export function WidgetCard() {
 
   return (
     <View style={{ gap: 10 }}>
-      <Card style={{ gap: 12 }}>
+      <Card style={{ gap: 12, padding: 0 }}>
         <Muted>
           A live countdown to your next deadline on your Lock Screen (or Home Screen). It uses the free Scriptable app and reads the deadlines in your
           "Paced" calendar, so tap Sync now after you change a deadline.
