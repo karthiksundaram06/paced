@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { AllDone } from '../components/AllDone';
 import { CalendarSyncCard } from '../components/CalendarSyncCard';
 import { SyncPill } from '../components/SyncPill';
 import { TodayMark } from '../components/TodayMark';
@@ -91,6 +92,8 @@ export function TodayScreen({
   const forgotten = isRunning && longSession(timer, now);
   const elapsedMin = timer ? (now - timer.startedAt) / MIN : 0;
   const workedToday = tasks.reduce((m, x) => m + trackedTodaySec(x, timer, now), 0) / 60;
+  const doneToday = tasks.filter((x) => x.done && (x.doneAt ?? 0) >= dayStart).length;
+  const allDone = !tasks.some((x) => !x.done) && (doneToday > 0 || workedToday >= 1);
   const firstVisit = tasks.length === 0 && projects.length === 0 && s.deletedTasks.length === 0;
   const limit = s.settings.dailyMaxMin;
   const over = limit > 0 ? plannedToday + workedToday - limit : 0;
@@ -380,6 +383,8 @@ export function TodayScreen({
             )}
             <Button title="Start timer" icon="play" kind="soft" onPress={() => s.startTimer(nextTask.id)} style={{ marginTop: 4 }} />
           </Card>
+        ) : allDone ? (
+          <AllDone tasks={doneToday} workedMin={workedToday} animate={settled.current} onNewTask={onNewTask} />
         ) : (
           <Card>
             {firstVisit ? (
