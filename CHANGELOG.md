@@ -21,6 +21,9 @@ One version per week that had updates. The current version is shown at the botto
 - In Safari without the iCloud backup, Paced warns that tasks can be cleared, and saves a copy in one tap.
 - A softer Start timer button on the main card, so the task and its countdown stand out first.
 - Switches now wear your theme colour with a white knob, and are easy to see when they are off.
+- Calmer countdowns: only the main card and the running timer show seconds. Lists show days and hours (4d 11h).
+- Finish your last task and Today says All done, with how much you worked and finished.
+- Shorter Settings: work blocks, suggested deadlines, backup and data, the Lock Screen countdown and How Paced plans fold away under More.
 
 ## Version 6 · 14 Dec 2026
 

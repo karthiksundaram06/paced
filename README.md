@@ -15,18 +15,18 @@ You add a task and say roughly how long it takes. Paced then tells you:
 - **Steps and repeats**: break a task into steps (the next one shows on Today), or have it come back daily, on weekdays, weekly, every 2 weeks or monthly.
 - **Deleted tasks** go to Tasks → Deleted for 30 days, so you can restore them.
 - **Appearance**: 8 accent colours and 4 fonts (Default, Notion/Inter, Serif, Mono).
-- **Lock Screen countdown**: a live countdown to your next deadline as a Lock Screen or Home Screen widget, through the free Scriptable app (Settings → Lock Screen countdown → Copy widget script). It reads the deadlines in the "Paced" calendar.
+- **Lock Screen countdown**: a live countdown to your next deadline as a Lock Screen or Home Screen widget, through the free Scriptable app (Settings → More → Lock Screen countdown → Copy widget script). It reads the deadlines in the "Paced" calendar.
 - **Share → Add to Paced** (shortcut guide, Part 5): share a Brightspace page, an email or any web page and Paced opens a new task named after it (site names and course codes tidied away, course shortened, e.g. "SNACS · Assignment 2") with the deadline picker first.
 - **Sync automatically**: once the iCloud Drive backup is set up, Paced saves your changes by itself about 20 seconds after you stop editing, so your iPhone, iPad and Mac stay in step without pulling to sync.
-- **Show seconds** (Settings → Appearance): turn off to have every countdown and timer show minutes only.
-- **Spread work out** (Settings → Work blocks, on by default): each task's work is split evenly over the days before its deadline, e.g. 3 h of exam prep due in 6 days becomes 30 min a day, never in blocks below your shortest block. Off: as early as possible.
+- **Show seconds** (Settings → Appearance): the main countdown and the work timer tick every second; turn it off for minutes only. Lists show days and hours.
+- **Spread work out** (Settings → More → Work blocks, on by default): each task's work is split evenly over the days before its deadline, e.g. 3 h of exam prep due in 6 days becomes 30 min a day, never in blocks below your shortest block. Off: as early as possible.
 - **iCloud Drive backup and sync** (shortcut guide, Part 4): every sync also saves your tasks, projects and settings to iCloud Drive (Shortcuts/paced-backup.txt), and every run of the shortcut brings that file back. Clearing Safari no longer loses anything, and your iPad picks up your iPhone's tasks the next time you open Paced from its icon. Each device merges per task (newest change wins; tasks deleted for good stay deleted). If Paced is ever empty while your Paced calendar still has deadlines, Today offers to rebuild the tasks from them. A device with nothing in it never writes, so it can't clear the shared calendar or the backup. On wide screens the app stays one readable column.
 - **Early reminder** (Settings → Calendar, 1 h before by default): besides the alert right at each deadline, Calendar alerts you this long before it (30 min, 1 h, 2 h or 1 day), on your iPhone, iPad, Mac and Apple Watch. Paced adds a small "⏰ … is due in 1 h" event at that time; the shortcut's Add New Event alert just needs to be *At time of event*.
 - **iPhone gestures**: pull Today down to sync your calendar; swipe a task or project editor down to close it (it asks first if you changed something).
 - **Projects**: group tasks, give the project a deadline, and see its total time to complete and finish date.
 - **Calendar**: your events are read every time you open Paced from its icon, and with one tap your deadlines go into a **"Paced"** calendar with alerts, each on its own day. The study and work blocks Paced plans stay in the app unless you turn on *Work blocks in Calendar*. Tasks whose deadline has passed stop being planned until you mark them done or move the deadline.
 
-No App Store, no Expo Go, no laptop, no fees. Your tasks are stored only on your iPhone (in Safari's storage for this site). Use **Settings → Back up tasks** now and then.
+No App Store, no Expo Go, no laptop, no fees. Your tasks are stored only on your iPhone (in Safari's storage for this site). Use **Settings → Backup and data → Back up tasks** now and then.
 
 ---
 
@@ -87,7 +87,7 @@ The same steps are inside the app (Settings → Shortcut setup guide).
 29. Right under it, add "Save File" (it saves the Dictionary Value). Tap the arrow, turn off "Ask Where to Save", type the path paced-backup.txt, and turn on "Overwrite If File Exists".
 30. In Part 2's "Find Calendar Events", delete the filter "Calendar is not Paced" if it's there. Paced still ignores its own events, but this lets it rebuild your tasks from your deadlines if they are ever lost.
 31. Tap the Text that starts with PACED-BUSY. Put the cursor right before PACED-BUSY, insert the File variable (from Get File), then press return so PACED-BUSY starts its own line.
-32. Check it: in Paced, pull Today down to sync (allow Shortcuts to use files: Always Allow), then do it once more. Settings → Data now says "Backed up to iCloud Drive".
+32. Check it: in Paced, pull Today down to sync (allow Shortcuts to use files: Always Allow), then do it once more. Settings → Backup and data now says when it was saved.
 
 ### Part 5 (optional): add tasks from the share sheet
 *Share a Brightspace page, an email or any web page to Paced: it opens a new task with the name filled in and the deadline ready to pick. Do this once on your iPhone; your iPad and Mac get it too.*

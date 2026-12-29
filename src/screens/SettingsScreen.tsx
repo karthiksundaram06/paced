@@ -204,7 +204,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
         <Card>
           <Muted style={{ lineHeight: 20 }}>
             Calendar and iCloud sync run through Apple's Shortcuts app, so they work on iPhone, iPad and Mac. Tasks on this device stay in this
-            browser; use Back up tasks below to keep a copy or move them.
+            browser; use Backup and data below to keep a copy or move them.
           </Muted>
         </Card>
       ) : IS_WEB ? (

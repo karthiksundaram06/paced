@@ -81,7 +81,7 @@ export const GUIDE: GuideSection[] = [
       `Right under it, add "Save File" (it saves the Dictionary Value). Tap the arrow, turn off "Ask Where to Save", type the path ${BACKUP_FILE}, and turn on "Overwrite If File Exists".`,
       'In Part 2\'s "Find Calendar Events", delete the filter "Calendar is not Paced" if it\'s there. Paced still ignores its own events, but this lets it rebuild your tasks from your deadlines if they are ever lost.',
       `Tap the Text that starts with ${BUSY_HEADER}. Put the cursor right before ${BUSY_HEADER}, insert the File variable (from Get File), then press return so ${BUSY_HEADER} starts its own line.`,
-      'Check it: in Paced, pull Today down to sync (allow Shortcuts to use files: Always Allow), then do it once more. Settings → Data now says "Backed up to iCloud Drive".',
+      'Check it: in Paced, pull Today down to sync (allow Shortcuts to use files: Always Allow), then do it once more. Settings → Backup and data now says when it was saved.',
     ],
   },
   {
