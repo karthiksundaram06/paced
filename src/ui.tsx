@@ -409,14 +409,14 @@ export function Button({
 }: {
   title: string;
   onPress: () => void;
-  kind?: 'primary' | 'secondary' | 'danger' | 'plain';
+  kind?: 'primary' | 'soft' | 'secondary' | 'danger' | 'plain';
   icon?: IconName;
   disabled?: boolean;
   style?: ViewStyle;
 }) {
   const t = useTheme();
   const reduce = useReduceMotion();
-  const bg = kind === 'primary' ? t.accent : kind === 'secondary' ? t.cardAlt : kind === 'danger' ? t.danger + '1A' : 'transparent';
+  const bg = kind === 'primary' ? t.accent : kind === 'soft' ? t.accent + '1F' : kind === 'secondary' ? t.cardAlt : kind === 'danger' ? t.danger + '1A' : 'transparent';
   const fg = kind === 'primary' ? t.accentText : kind === 'danger' ? t.danger : t.accent;
   return (
     <Pressable

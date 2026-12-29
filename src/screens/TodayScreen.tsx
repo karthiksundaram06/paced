@@ -378,7 +378,7 @@ export function TodayScreen({
             {plan.tasks[nextTask.id]?.deadline !== undefined && (
               <CountdownBig to={plan.tasks[nextTask.id].deadline!} label={`Due ${whenIn(plan.tasks[nextTask.id].deadline!, now)}`} />
             )}
-            <Button title="Start timer" icon="play" onPress={() => s.startTimer(nextTask.id)} style={{ marginTop: 4 }} />
+            <Button title="Start timer" icon="play" kind="soft" onPress={() => s.startTimer(nextTask.id)} style={{ marginTop: 4 }} />
           </Card>
         ) : (
           <Card>
