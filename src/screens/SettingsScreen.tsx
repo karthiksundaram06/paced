@@ -175,7 +175,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
       <Card>
         {row(
           'Show seconds',
-          'The main countdown and the work timer tick every second. Lists show days and hours either way.',
+          'On the main countdown and the work timer.',
           <Toggle label="Show seconds" value={settings.showSeconds !== false} onValueChange={(v) => updateSettings({ showSeconds: v })} />
         )}
         <Divider />
