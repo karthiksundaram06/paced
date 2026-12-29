@@ -436,6 +436,52 @@ export function Button({
   );
 }
 
+/** On/off switch in the theme colour with a white knob, like iPhone's (react-native-web's own knob is always teal). */
+export function Toggle({ value, onValueChange, label }: { value: boolean; onValueChange: (on: boolean) => void; label: string }) {
+  const t = useTheme();
+  const reduce = useReduceMotion();
+  const x = useRef(new Animated.Value(value ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduce) return x.setValue(value ? 1 : 0);
+    const anim = Animated.timing(x, { toValue: value ? 1 : 0, duration: 200, easing: EASE_STANDARD, useNativeDriver: false });
+    anim.start();
+    return () => anim.stop();
+  }, [value, reduce, x]);
+  const onSpace = (e: { key: string; preventDefault(): void }) => {
+    if (e.key !== ' ') return;
+    e.preventDefault();
+    onValueChange(!value);
+  };
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      aria-checked={value}
+      accessibilityLabel={label}
+      hitSlop={8}
+      onPress={() => onValueChange(!value)}
+      // Space flips a switch on a laptop too (Pressable only handles Enter for this role)
+      {...((IS_WEB_UI ? { onKeyDown: onSpace } : {}) as object)}
+      style={{ width: 50, height: 30, borderRadius: 15, padding: 2, backgroundColor: t.dark ? '#3A3A3E' : '#DEDEE3', overflow: 'hidden' }}
+    >
+      <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.accent, opacity: x }} />
+      <Animated.View
+        style={{
+          width: 26,
+          height: 26,
+          borderRadius: 13,
+          backgroundColor: '#FFFFFF',
+          shadowColor: '#000',
+          shadowOpacity: 0.18,
+          shadowRadius: 3,
+          shadowOffset: { width: 0, height: 1 },
+          transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 20] }) }],
+        }}
+      />
+    </Pressable>
+  );
+}
+
 export function RoundButton({
   icon,
   onPress,

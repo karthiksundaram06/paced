@@ -1,9 +1,9 @@
 import React from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { longDate, clock } from '../format';
 import { addDays, startOfDay } from '../scheduler';
 import { useTheme } from '../theme';
-import { ChipGroup, Collapse } from '../ui';
+import { ChipGroup, Collapse, Toggle } from '../ui';
 import { DateTimeInput } from './DateTimeInput';
 
 const at = (dayStart: number, h: number) => dayStart + h * 3600_000;
@@ -46,11 +46,7 @@ export function DeadlineField({
             {value ? `${longDate(value)}, ${clock(value)}` : expanded ? 'Pick one below' : 'None: Paced will suggest one'}
           </Text>
         </View>
-        <Switch
-          value={value !== undefined}
-          onValueChange={(on) => onChange(on ? at(addDays(today, 1), 17) : undefined)}
-          trackColor={{ true: t.accent }}
-        />
+        <Toggle label={label} value={value !== undefined} onValueChange={(on) => onChange(on ? at(addDays(today, 1), 17) : undefined)} />
       </View>
       <Collapse open={value !== undefined || !!expanded} style={{ gap: 12, paddingTop: 12 }}>
           <ChipGroup

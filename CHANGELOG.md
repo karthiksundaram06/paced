@@ -20,6 +20,7 @@ One version per week that had updates. The current version is shown at the botto
 - An easier start: a new Paced opens with your first task, and calendar setup comes after. Windows and Android no longer show the Shortcut setup, which only works on Apple devices.
 - In Safari without the iCloud backup, Paced warns that tasks can be cleared, and saves a copy in one tap.
 - A softer Start timer button on the main card, so the task and its countdown stand out first.
+- Switches now wear your theme colour with a white knob, and are easy to see when they are off.
 
 ## Version 6 · 14 Dec 2026
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import * as CalendarApi from '../calendar';
 import { CalendarSyncCard } from '../components/CalendarSyncCard';
 import { WidgetCard } from '../components/WidgetCard';
@@ -14,7 +14,7 @@ import { WEEKDAY_SHORT, duration, relative } from '../format';
 import { startOfDay } from '../scheduler';
 import { IS_WEB, useStore } from '../store';
 import { ACCENTS, useTheme } from '../theme';
-import { Button, Card, Chip, ChipGroup, Divider, Icon, Muted, SectionTitle, Sheet } from '../ui';
+import { Button, Card, Chip, ChipGroup, Divider, Icon, Muted, SectionTitle, Sheet, Toggle } from '../ui';
 import { CURRENT_VERSION, releaseDate, RELEASES } from '../changelog';
 
 const FONTS: { key: 'system' | 'inter' | 'serif' | 'mono'; name: string; note: string; preview: string }[] = [
@@ -148,7 +148,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
         {row(
           'Show seconds',
           'Countdowns and timers tick every second. Off: they show minutes only (2d 04h 12m).',
-          <Switch value={settings.showSeconds !== false} onValueChange={(v) => updateSettings({ showSeconds: v })} trackColor={{ true: t.accent }} />
+          <Toggle label="Show seconds" value={settings.showSeconds !== false} onValueChange={(v) => updateSettings({ showSeconds: v })} />
         )}
         <Divider />
         <View>
@@ -186,7 +186,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
             {row(
               'Work blocks in Calendar',
               'Off: Calendar shows each deadline on its day, nothing else. On: it also shows the study and work blocks Paced plans before each deadline (Today always shows them).',
-              <Switch value={settings.calendarBlocks} onValueChange={(v) => updateSettings({ calendarBlocks: v })} trackColor={{ true: t.accent }} />
+              <Toggle label="Work blocks in Calendar" value={settings.calendarBlocks} onValueChange={(v) => updateSettings({ calendarBlocks: v })} />
             )}
             <Divider />
             <View>
@@ -201,12 +201,12 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
               ? row(
                   'Sync automatically',
                   'On: about 20 seconds after you stop changing tasks, Paced saves them to iCloud Drive and your Calendar by itself (Shortcuts flashes for a moment), and your other Apple devices pick them up when you open Paced there. Off: pull Today down when you want to save.',
-                  <Switch value={settings.autoSync !== false} onValueChange={(v) => updateSettings({ autoSync: v, autoWrite: false })} trackColor={{ true: t.accent }} />
+                  <Toggle label="Sync automatically" value={settings.autoSync !== false} onValueChange={(v) => updateSettings({ autoSync: v, autoWrite: false })} />
                 )
               : row(
                   'Update Calendar automatically',
                   'On: a few seconds after you add, finish or delete a task, Paced updates your Calendar (Shortcuts opens for a moment). It never does this just because you opened Paced. Off: tap Sync now when you want it. Either way, your events refresh in the background whenever you open Paced from its icon.',
-                  <Switch value={settings.autoWrite} onValueChange={(v) => updateSettings({ autoWrite: v })} trackColor={{ true: t.accent }} />
+                  <Toggle label="Update Calendar automatically" value={settings.autoWrite} onValueChange={(v) => updateSettings({ autoWrite: v })} />
                 )}
           </Card>
           <Muted style={{ fontSize: 12, paddingHorizontal: 4 }}>
@@ -228,7 +228,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
             {row(
               'Write to calendar',
               'Adds your deadlines to a separate "Paced" calendar, with alerts',
-              <Switch value={settings.writeToCalendar} onValueChange={(v) => updateSettings({ writeToCalendar: v })} trackColor={{ true: t.accent }} />
+              <Toggle label="Write to calendar" value={settings.writeToCalendar} onValueChange={(v) => updateSettings({ writeToCalendar: v })} />
             )}
             {settings.writeToCalendar && (
               <>
@@ -240,7 +240,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
               row(
                 'Work blocks too',
                 'Also add the work blocks Paced plans before each deadline',
-                <Switch value={settings.calendarBlocks} onValueChange={(v) => updateSettings({ calendarBlocks: v })} trackColor={{ true: t.accent }} />
+                <Toggle label="Work blocks too" value={settings.calendarBlocks} onValueChange={(v) => updateSettings({ calendarBlocks: v })} />
               )}
             {settings.writeToCalendar && settings.calendarBlocks && (
               <View>
@@ -252,7 +252,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
             {row(
               'Ignore all-day events',
               'Birthdays and holidays won’t block your time',
-              <Switch value={settings.ignoreAllDay} onValueChange={(v) => updateSettings({ ignoreAllDay: v })} trackColor={{ true: t.accent }} />
+              <Toggle label="Ignore all-day events" value={settings.ignoreAllDay} onValueChange={(v) => updateSettings({ ignoreAllDay: v })} />
             )}
             <Divider />
             <Text style={{ color: t.text, fontSize: 16, fontWeight: '600' }}>Calendars that make you busy</Text>
@@ -264,7 +264,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
                   <Text style={{ color: t.text }}>{c.title}</Text>
                   {!!c.sourceName && <Muted style={{ fontSize: 12 }}>{c.sourceName}</Muted>}
                 </View>
-                <Switch value={isBusyCal(c.id)} onValueChange={(v) => toggleCal(c.id, v)} trackColor={{ true: t.accent }} />
+                <Toggle label={c.title} value={isBusyCal(c.id)} onValueChange={(v) => toggleCal(c.id, v)} />
               </View>
             ))}
           </>
@@ -292,7 +292,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
         {row(
           'Lunch break',
           'Keeps 12:30–13:15 free',
-          <Switch value={settings.lunchBreak} onValueChange={(v) => updateSettings({ lunchBreak: v })} trackColor={{ true: t.accent }} />
+          <Toggle label="Lunch break" value={settings.lunchBreak} onValueChange={(v) => updateSettings({ lunchBreak: v })} />
         )}
         <View>
           <Text style={{ color: t.text, fontSize: 16 }}>Work days</Text>
@@ -320,7 +320,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
         {row(
           'Spread work out',
           'On: each task is split evenly over the days before its deadline (3 h of exam prep due in 6 days becomes 30 min a day). Off: Paced plans it as early as possible.',
-          <Switch value={settings.spreadWork} onValueChange={(v) => updateSettings({ spreadWork: v })} trackColor={{ true: t.accent }} />
+          <Toggle label="Spread work out" value={settings.spreadWork} onValueChange={(v) => updateSettings({ spreadWork: v })} />
         )}
         <Divider />
         <View>
