@@ -535,7 +535,7 @@ export function TodayScreen({
                     </Text>
                     <Muted style={{ fontSize: 13 }}>{d.detail}</Muted>
                   </View>
-                  <CountdownBig to={d.deadline} label={false} style={{ fontSize: 15 }} />
+                  <CountdownBig short to={d.deadline} label={false} style={{ fontSize: 15 }} />
                 </Pressable>
               ))}
               {deadlines.length > FEW + 1 && (
