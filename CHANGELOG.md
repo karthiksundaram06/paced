@@ -25,6 +25,7 @@ One version per week that had updates. The current version is shown at the botto
 - Finish your last task and Today says All done, with how much you worked and finished.
 - Shorter Settings: work blocks, suggested deadlines, backup and data, the Lock Screen countdown and How Paced plans fold away under More.
 - Paced now knows which version of the Paced Sync shortcut you have (Settings → Calendar), and tells you if it ever gets too old.
+- Fixed on iPhone: New task opens with the title in view, and swiping while you type no longer closes it.
 
 ## Version 6 · 14 Dec 2026
 

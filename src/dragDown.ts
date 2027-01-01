@@ -79,6 +79,38 @@ export function attachDragDown(node: HTMLElement, h: DragDownHandlers): () => vo
   };
 }
 
+/** A text box inside this element has the keyboard. */
+export function isTyping(within: HTMLElement): boolean {
+  const el = document.activeElement;
+  return !!el && within.contains(el) && el.matches('input, textarea');
+}
+
+/** With the keyboard open, iPhone can slide its window down over the page, which hides the top of a sheet. */
+export const isScrolledAway = (): boolean => (window.visualViewport?.offsetTop ?? 0) > 1 || window.scrollY > 1;
+
+/**
+ * Just after a sheet opens with the keyboard, undo any such slide: its first box is at the top, so it fits.
+ * Stops at the first touch, so it never works against your own scrolling.
+ */
+export function keepTopInView(sheet: HTMLElement): () => void {
+  const vv = window.visualViewport;
+  if (!vv) return () => {};
+  const back = () => {
+    if (isTyping(sheet) && isScrolledAway()) window.scrollTo(0, 0);
+  };
+  const stop = () => {
+    clearTimeout(timer);
+    vv.removeEventListener('resize', back);
+    vv.removeEventListener('scroll', back);
+    sheet.removeEventListener('touchstart', stop);
+  };
+  const timer = setTimeout(stop, 1200);
+  vv.addEventListener('resize', back);
+  vv.addEventListener('scroll', back);
+  sheet.addEventListener('touchstart', stop, { passive: true });
+  return stop;
+}
+
 /** The DOM node behind a react-native-web ref (ScrollView refs expose getScrollableNode). */
 export function domNode(ref: unknown): HTMLElement | null {
   if (!ref) return null;

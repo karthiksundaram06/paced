@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextStyle, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { attachDragDown, domNode } from './dragDown';
+import { attachDragDown, domNode, isScrolledAway, isTyping, keepTopInView } from './dragDown';
 import { statusInfo, useTheme } from './theme';
 import type { RiskStatus } from './types';
 
@@ -636,6 +636,31 @@ export function Empty({ icon, title, body }: { icon: IconName; title: string; bo
   );
 }
 
+// react-native-web only turns keyframes into CSS from a stylesheet; same timing as its own Modal slide
+const sheetIn = StyleSheet.create({
+  slide: {
+    animationKeyframes: { '0%': { transform: 'translateY(100%)' }, '100%': { transform: 'translateY(0%)' } },
+    animationDuration: '300ms',
+    animationTimingFunction: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
+  } as ViewStyle,
+});
+
+/**
+ * A sheet slides in from below, and its first text box gets the keyboard straight away. iPhone then scrolls to
+ * wherever that box is right after, which used to be off the bottom of the screen, mid-slide: you ended up
+ * below the title. So the sheet starts (invisibly) where it will end up, and slides in a moment later.
+ */
+function SheetIn({ children }: { children: React.ReactNode }) {
+  const [sliding, setSliding] = useState(!IS_WEB_UI);
+  const ref = useRef<React.ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (!IS_WEB_UI) return;
+    const h = setTimeout(() => setSliding(true), isTyping(ref.current as unknown as HTMLElement) ? 80 : 0);
+    return () => clearTimeout(h);
+  }, []);
+  return <View ref={ref} style={[{ flex: 1 }, IS_WEB_UI && (sliding ? sheetIn.slide : { opacity: 0 })]}>{children}</View>;
+}
+
 /** Full-height iOS page sheet with a header bar. */
 export function Sheet({
   visible,
@@ -699,6 +724,7 @@ export function Sheet({
     if (!IS_WEB_UI || !visible || card) return;
     setAskDiscard(false);
     let detach: (() => void) | undefined;
+    let release: (() => void) | undefined;
     let tries = 0;
     const setup = () => {
       const sheet = sheetRef.current as unknown as HTMLElement | null;
@@ -713,8 +739,10 @@ export function Sheet({
         sheet.style.transition = animate ? 'transform .22s ease-out' : 'none';
         sheet.style.transform = px ? `translateY(${px}px)` : '';
       };
+      release = keepTopInView(sheet);
       detach = attachDragDown(sheet, {
-        canStart: (target) => header.contains(target as Node) || scroll.scrollTop <= 0,
+        // While you type, a swipe is for looking around: only the top bar closes, and only when it's in view.
+        canStart: (target) => !isScrolledAway() && (header.contains(target as Node) || (scroll.scrollTop <= 0 && !isTyping(sheet))),
         onMove: (dy) => place(latest.current.dirty ? dy * 0.35 : dy, false),
         onEnd: (dy, v) => {
           const dismiss = dy > 120 || (v > 0.5 && dy > 30);
@@ -731,6 +759,7 @@ export function Sheet({
     let raf = requestAnimationFrame(setup);
     return () => {
       cancelAnimationFrame(raf);
+      release?.();
       detach?.();
     };
   }, [visible, card]);
@@ -812,10 +841,13 @@ export function Sheet({
   }
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" transparent={IS_WEB_UI} onRequestClose={onClose}>
-      <View ref={sheetRef} style={{ flex: 1, backgroundColor: t.bg }}>
-        {body}
-      </View>
+    // On the web SheetIn brings it in; the Modal only slides it out.
+    <Modal visible={visible} animationType={IS_WEB_UI && visible ? 'none' : 'slide'} presentationStyle="pageSheet" transparent={IS_WEB_UI} onRequestClose={onClose}>
+      <SheetIn>
+        <View ref={sheetRef} style={{ flex: 1, backgroundColor: t.bg }}>
+          {body}
+        </View>
+      </SheetIn>
     </Modal>
   );
 }
