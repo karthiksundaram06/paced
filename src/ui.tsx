@@ -12,7 +12,22 @@ export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 export function Icon({ name, size = 20, color, style }: { name: IconName; size?: number; color?: string; style?: TextStyle }) {
   const t = useTheme();
-  return <Ionicons name={name} size={size} color={color ?? t.text} style={style} />;
+  if (name === 'add' || name === 'remove') return <PlusMinus plus={name === 'add'} size={size} color={color ?? t.text} style={style} />;
+  // The icon font's own line is about 12% taller than the icon, which pushed icons below the middle of their button. This makes it exactly as tall.
+  return <Ionicons name={name} size={size} color={color ?? t.text} style={[{ lineHeight: size }, style]} />;
+}
+
+/** Drawn as bars, so it sits exactly in the middle of a round button: a font's rounding is easy to see there. */
+function PlusMinus({ plus, size, color, style }: { plus: boolean; size: number; color: string; style?: TextStyle }) {
+  const length = 2 * Math.round(size * 0.31);
+  const thick = Math.round(size * 0.135) / 2;
+  const bar = { position: 'absolute', backgroundColor: color, borderRadius: thick / 2 } as const;
+  return (
+    <View style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }, style as ViewStyle]}>
+      <View style={[bar, { width: length, height: thick }]} />
+      {plus && <View style={[bar, { width: thick, height: length }]} />}
+    </View>
+  );
 }
 
 export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
@@ -322,7 +337,7 @@ export function SwapIcon({ name, size, color, style }: { name: IconName; size: n
             ],
           }}
         >
-          <Ionicons name={prev} size={size} color={color} />
+          <Icon name={prev} size={size} color={color} />
         </Animated.View>
       )}
       <Animated.View
@@ -334,7 +349,7 @@ export function SwapIcon({ name, size, color, style }: { name: IconName; size: n
           ],
         }}
       >
-        <Ionicons name={name} size={size} color={color} />
+        <Icon name={name} size={size} color={color} />
       </Animated.View>
     </View>
   );
@@ -519,7 +534,7 @@ export function RoundButton({
         pressStyle(pressed, reduce, 0.8),
       ]}
     >
-      <SwapIcon name={icon} size={Math.round(size * 0.48)} color={filled ? t.accentText : c} />
+      <SwapIcon name={icon} size={2 * Math.round(size * 0.24)} color={filled ? t.accentText : c} />
     </Pressable>
   );
 }
@@ -629,7 +644,7 @@ export function Empty({ icon, title, body }: { icon: IconName; title: string; bo
   const t = useTheme();
   return (
     <View style={{ alignItems: 'center', paddingVertical: 32, paddingHorizontal: 24 }}>
-      <Ionicons name={icon} size={36} color={t.faint} />
+      <Icon name={icon} size={36} color={t.faint} />
       <Text style={{ color: t.text, fontWeight: '700', fontSize: 17, marginTop: 10 }}>{title}</Text>
       <Text style={{ color: t.sub, textAlign: 'center', marginTop: 4, lineHeight: 20 }}>{body}</Text>
     </View>
