@@ -5,7 +5,7 @@ import { CalendarSyncCard } from '../components/CalendarSyncCard';
 import { SyncPill } from '../components/SyncPill';
 import { TodayMark } from '../components/TodayMark';
 import { WeekStrip } from '../components/WeekStrip';
-import { CountdownBig, CountdownText } from '../components/Countdown';
+import { CountdownBig, CountdownText, MainCountdown } from '../components/Countdown';
 import { Screen } from '../components/Screen';
 import { Answers, MoreTime } from '../components/MoreTime';
 import { NextStep } from '../components/Steps';
@@ -218,9 +218,9 @@ export function TodayScreen({
         )}
 
         {overdue.length > 0 && (
-          <Card style={{ gap: 10, borderWidth: 1, borderColor: t.danger + '55' }}>
+          <Card style={{ gap: 10, borderWidth: 1, borderColor: t.alarm + '55' }}>
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-              <Icon name="alert-circle" color={t.danger} size={20} />
+              <Icon name="alert-circle" color={t.alarm} size={20} />
               <Text style={{ color: t.text, fontSize: 16, fontWeight: '700', flex: 1 }}>Deadline passed</Text>
             </View>
             <Muted style={{ fontSize: 13 }}>Paced stopped planning these. Mark them done, or tap one to set a new deadline.</Muted>
@@ -248,7 +248,7 @@ export function TodayScreen({
         )}
 
         {overruns.slice(0, 2).map((x) => (
-          <Card key={x.id} style={{ gap: 10, borderWidth: 1, borderColor: t.warn + '55' }}>
+          <Card key={x.id} style={{ gap: 10, borderWidth: 1, borderColor: t.caution + '55' }}>
             <Pressable onPress={() => onOpenTask(x)} accessibilityLabel={`Open ${x.title}`} style={{ gap: 2 }}>
               <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }} numberOfLines={2}>
                 {x.title}
@@ -378,10 +378,10 @@ export function TodayScreen({
             </Muted>
             {plan.tasks[nextTask.id]?.overrun ? (
               <View style={{ gap: 8, marginVertical: 2 }}>
-                <Text style={{ color: t.warn, fontWeight: '600' }}>Used its {duration(nextTask.estimateMin)}. How much longer does it need?</Text>
+                <Text style={{ color: t.caution, fontWeight: '600' }}>Used its {duration(nextTask.estimateMin)}. How much longer does it need?</Text>
                 <MoreTime onMore={(m) => s.needsMore(nextTask.id, m)} onDone={() => s.setDone(nextTask.id, true)} />
               </View>
-            ) : !['ok', 'no-deadline'].includes(plan.tasks[nextTask.id]?.status) ? (
+            ) : !t.calm && !['ok', 'no-deadline'].includes(plan.tasks[nextTask.id]?.status) ? (
               <Text style={{ color: ['late', 'unscheduled'].includes(plan.tasks[nextTask.id].status) ? t.danger : t.warn, fontWeight: '600', fontSize: 14 }}>
                 {taskIssue(nextTask, plan.tasks[nextTask.id], now) || tightText(plan.tasks[nextTask.id], now)}
               </Text>
@@ -390,7 +390,7 @@ export function TodayScreen({
               <NextStep step={nextStep(nextTask)!} count={stepsDone(nextTask)!} onTick={() => s.tickStep(nextTask.id, nextStep(nextTask)!.id)} />
             )}
             {plan.tasks[nextTask.id]?.deadline !== undefined && (
-              <CountdownBig to={plan.tasks[nextTask.id].deadline!} label={`Due ${whenIn(plan.tasks[nextTask.id].deadline!, now)}`} />
+              <MainCountdown tp={plan.tasks[nextTask.id]} to={plan.tasks[nextTask.id].deadline!} label={`Due ${whenIn(plan.tasks[nextTask.id].deadline!, now)}`} />
             )}
             <Button title="Start timer" icon="play" kind="soft" onPress={() => s.startTimer(nextTask.id)} style={{ marginTop: 4 }} />
           </Card>
@@ -418,7 +418,7 @@ export function TodayScreen({
         {attention.length > 0 && (
           <Card style={{ padding: 0, overflow: 'hidden' }}>
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 }}>
-              <Icon name="alert-circle" color={t.warn} size={18} />
+              <Icon name="alert-circle" color={t.caution} size={18} />
               <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>Needs attention</Text>
             </View>
             {attention.slice(0, 3).map((x, i) => (
@@ -431,7 +431,7 @@ export function TodayScreen({
                 <Text style={{ color: t.text, fontWeight: '600', fontSize: 15 }} numberOfLines={1}>
                   {x.title}
                 </Text>
-                <Text style={{ color: plan.tasks[x.id].status === 'behind' ? t.warn : t.danger, fontSize: 13 }}>{taskIssue(x, plan.tasks[x.id], now)}</Text>
+                <Text style={{ color: plan.tasks[x.id].status === 'behind' ? t.caution : t.alarm, fontSize: 13 }}>{taskIssue(x, plan.tasks[x.id], now)}</Text>
               </Pressable>
             ))}
             {attention.length > 3 && <Muted style={{ fontSize: 13, paddingHorizontal: 14, paddingBottom: 12 }}>and {attention.length - 3} more in Tasks</Muted>}

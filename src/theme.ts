@@ -18,9 +18,15 @@ export interface Theme {
   warn: string;
   ok: string;
   busy: string;
+  /** Countdowns in words, without red or orange (Settings → Appearance → Countdown). */
+  calm: boolean;
+  /** Red and orange for a deadline that needs you; grey when calm. */
+  alarm: string;
+  caution: string;
 }
+type Base = Omit<Theme, 'calm' | 'alarm' | 'caution'>;
 
-const light: Theme = {
+const light: Base = {
   dark: false,
   bg: '#F2F2F7',
   card: '#FFFFFF',
@@ -37,7 +43,7 @@ const light: Theme = {
   busy: '#C7C7CF',
 };
 
-const dark: Theme = {
+const dark: Base = {
   dark: true,
   bg: '#000000',
   card: '#1C1C1E',
@@ -60,7 +66,7 @@ export const AppearanceContext = createContext<'system' | 'light' | 'dark'>('sys
 /** The minute of the day, for the one theme that follows the clock (Daylight). */
 export const ClockContext = createContext(0);
 
-export function useTheme(): Theme {
+function useColours(): Base {
   const device = useColorScheme();
   const appearance = useContext(AppearanceContext);
   const scheme = appearance === 'system' ? device : appearance;
@@ -72,6 +78,15 @@ export function useTheme(): Theme {
   }, [scheme, accentKey, minute]);
 }
 
+/** Settings → Appearance → Countdown → Words: no numbers, and nothing red or orange. */
+export const CalmContext = createContext(false);
+
+export function useTheme(): Theme {
+  const c = useColours();
+  const calm = useContext(CalmContext);
+  return useMemo(() => ({ ...c, calm, alarm: calm ? c.sub : c.danger, caution: calm ? c.sub : c.warn }), [c, calm]);
+}
+
 export const PROJECT_COLORS = ['#4F46E5', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#EC4899', '#8B5CF6', '#64748B'];
 
 export function statusInfo(status: RiskStatus, t: Theme): { label: string; color: string } {
@@ -81,17 +96,17 @@ export function statusInfo(status: RiskStatus, t: Theme): { label: string; color
     case 'ok':
       return { label: 'On track', color: t.ok };
     case 'tight':
-      return { label: 'Tight', color: t.warn };
+      return { label: 'Tight', color: t.caution };
     case 'behind':
-      return { label: 'Behind', color: t.warn };
+      return { label: 'Behind', color: t.caution };
     case 'overrun':
-      return { label: 'Needs more time', color: t.warn };
+      return { label: 'Needs more time', color: t.caution };
     case 'late':
-      return { label: 'At risk', color: t.danger };
+      return { label: 'At risk', color: t.alarm };
     case 'overdue':
-      return { label: 'Deadline passed', color: t.danger };
+      return { label: 'Deadline passed', color: t.alarm };
     case 'unscheduled':
-      return { label: "Doesn't fit", color: t.danger };
+      return { label: "Doesn't fit", color: t.alarm };
     default:
       return { label: 'No deadline', color: t.faint };
   }

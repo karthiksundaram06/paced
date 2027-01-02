@@ -117,7 +117,7 @@ export function TaskRow({
   const logged = loggedSecNow(task, timer, now);
   const project = projects.find((p) => p.id === task.projectId);
   const issue = taskIssue(task, tp, now);
-  const issueColor = tp && ['overrun', 'behind', 'tight'].includes(tp.status) ? t.warn : t.danger;
+  const issueColor = tp && ['overrun', 'behind', 'tight'].includes(tp.status) ? t.caution : t.alarm;
   const progress = task.estimateMin > 0 ? logged / 60 / task.estimateMin : 0;
   const over = logged / 60 > task.estimateMin;
   const glide = found ? {} : flipProps(task.id); // search results change with every letter, so they don't glide
@@ -154,7 +154,7 @@ export function TaskRow({
 
         <View style={{ flex: 1, gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {task.priority === 1 && !task.done && <Icon name="flag" size={13} color={t.danger} />}
+            {task.priority === 1 && !task.done && <Icon name="flag" size={13} color={t.alarm} />}
             <Text
               numberOfLines={2}
               style={{
@@ -180,7 +180,7 @@ export function TaskRow({
             {!task.done && tp?.deadline !== undefined && <CountdownPill to={tp.deadline} />}
             {/* No pill means on track; a line below explains anything more than "Tight". */}
             {!task.done && tp && !issue && !['ok', 'no-deadline'].includes(tp.status) && <StatusPill status={tp.status} />}
-            <Text style={{ color: over && !task.done ? t.warn : t.sub, fontSize: 13, fontVariant: ['tabular-nums'] }}>
+            <Text style={{ color: over && !task.done ? t.caution : t.sub, fontSize: 13, fontVariant: ['tabular-nums'] }}>
               {running
                 ? `${stopwatch(logged, settings.showSeconds !== false)} / ${duration(task.estimateMin)}`
                 : task.done
@@ -216,7 +216,7 @@ export function TaskRow({
           )}
           {!task.done && (
             <View style={{ marginTop: 4 }}>
-              <Progress value={progress} color={over ? t.warn : project?.color} />
+              <Progress value={progress} color={over ? t.caution : project?.color} />
             </View>
           )}
         </View>

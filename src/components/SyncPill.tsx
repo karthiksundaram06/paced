@@ -53,7 +53,7 @@ export function SyncPill() {
         marginBottom: 6,
       }}
     >
-      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: pending ? t.warn : t.ok }} />
+      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: pending ? t.caution : t.ok }} />
       <Text style={{ color: t.sub, fontSize: 12 }}>
         {pending ? 'Syncing…' : busyUpdatedAt ? capitalize(relative(busyUpdatedAt, now)) : 'Sync'}
       </Text>

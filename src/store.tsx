@@ -780,7 +780,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setTimeout(() => refreshBusy(), 50);
     }
     // Colour and sync preferences don't change the plan, so they don't need a calendar update.
-    const cosmetic = ['accent', 'autoWrite', 'autoSync', 'font', 'showSeconds', 'motion', 'appearance'];
+    const cosmetic = ['accent', 'autoWrite', 'autoSync', 'font', 'showSeconds', 'calm', 'motion', 'appearance'];
     if (Object.keys(patch).some((k) => !cosmetic.includes(k))) bump();
   };
 

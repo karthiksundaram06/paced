@@ -338,7 +338,7 @@ export function TaskEditor({
         <FieldLabel>Priority</FieldLabel>
         <ChipGroup
           options={[
-            { key: 1 as Priority, label: 'High', color: t.danger },
+            { key: 1 as Priority, label: 'High', color: t.calm ? undefined : t.danger },
             { key: 2 as Priority, label: 'Normal' },
             { key: 3 as Priority, label: 'Low', color: t.faint },
           ]}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import * as CalendarApi from '../calendar';
+import { countdownMode, modeSettings, type CountdownMode } from '../calm';
 import { CalendarSyncCard } from '../components/CalendarSyncCard';
 import { WidgetCard } from '../components/WidgetCard';
 import { DateTimeInput } from '../components/DateTimeInput';
@@ -29,6 +30,11 @@ const MOTION: { key: 'follow' | 'always' | 'off'; label: string }[] = [
   { key: 'follow', label: 'Follow device' },
   { key: 'always', label: 'Always on' },
   { key: 'off', label: 'Off' },
+];
+const COUNTDOWN: { key: CountdownMode; label: string }[] = [
+  { key: 'seconds', label: 'Seconds' },
+  { key: 'minutes', label: 'Minutes' },
+  { key: 'words', label: 'Words' },
 ];
 const THEMES: { key: 'system' | 'light' | 'dark'; label: string }[] = [
   { key: 'system', label: 'System' },
@@ -209,11 +215,11 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
       </Card>
 
       <Card>
-        {row(
-          'Show seconds',
-          'On the main countdown and the work timer.',
-          <Toggle label="Show seconds" value={settings.showSeconds !== false} onValueChange={(v) => updateSettings({ showSeconds: v })} />
-        )}
+        <View>
+          <Text style={{ color: t.text, fontSize: 16 }}>Countdown</Text>
+          <Muted style={{ fontSize: 13, marginTop: 2 }}>Words says “Enough time” instead of counting, without red or orange. Tap it to see the time left.</Muted>
+          <ChipGroup options={COUNTDOWN} value={countdownMode(settings)} onChange={(k) => withFade(() => updateSettings(modeSettings(k)))} style={{ marginTop: 8 }} />
+        </View>
         <Divider />
         <View>
           <Text style={{ color: t.text, fontSize: 16 }}>Theme</Text>

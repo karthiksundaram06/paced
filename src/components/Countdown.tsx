@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Text, TextStyle, View } from 'react-native';
+import { Pressable, Text, TextStyle, View } from 'react-native';
+import { calmWords, countdownMode, dueWord } from '../calm';
 import { useStore } from '../store';
-import { useTheme } from '../theme';
+import { CalmContext, useTheme } from '../theme';
+import type { TaskPlan } from '../types';
 import { blend, Icon } from '../ui';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -33,9 +35,10 @@ function useShowSeconds(): boolean {
   return useStore().settings.showSeconds !== false;
 }
 
-/** Colour by urgency: red under a day (or overdue), orange under three days. */
+/** Colour by urgency: red under a day (or overdue), orange under three days. Never when calm. */
 export function useCountdownColor(msLeft: number): string {
   const t = useTheme();
+  if (t.calm) return msLeft > 0 ? t.accent : t.sub;
   if (msLeft <= 24 * 3600_000) return t.danger;
   if (msLeft <= 72 * 3600_000) return t.warn;
   return t.accent;
@@ -53,6 +56,7 @@ function useTick(ms = 1000): number {
 
 /** Small pill: "⏳ 1d 04h left" */
 export function CountdownPill({ to }: { to: number }) {
+  const { calm } = useTheme();
   const now = useTick(10_000);
   const left = to - now;
   const color = useCountdownColor(left);
@@ -70,9 +74,9 @@ export function CountdownPill({ to }: { to: number }) {
         ...blend(),
       }}
     >
-      <Icon name={left > 0 ? 'hourglass-outline' : 'alert-circle'} size={13} color={color} style={blend() as TextStyle} />
+      <Icon name={left > 0 || calm ? 'hourglass-outline' : 'alert-circle'} size={13} color={color} style={blend() as TextStyle} />
       <Text style={[{ color, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] }, blend() as TextStyle]}>
-        {left > 0 ? `${shortCountdown(left)} left` : `Overdue ${shortCountdown(left)}`}
+        {calm ? dueWord(to, now) : left > 0 ? `${shortCountdown(left)} left` : `Overdue ${shortCountdown(left)}`}
       </Text>
     </View>
   );
@@ -80,9 +84,11 @@ export function CountdownPill({ to }: { to: number }) {
 
 /** Just the ticking text, for places with their own styling (e.g. the running-timer card). */
 export function CountdownText({ to, style }: { to: number; style?: TextStyle }) {
+  const { calm } = useTheme();
   const now = useTick();
   const sec = useShowSeconds();
   const left = to - now;
+  if (calm) return null; // you're working on it, and the line above says when it's due
   return <Text style={[{ fontVariant: ['tabular-nums'] }, style]}>{left > 0 ? `${countdownText(left, sec)} left` : `overdue ${countdownText(left, sec)}`}</Text>;
 }
 
@@ -98,7 +104,45 @@ export function CountdownBig({ to, style, label = true, short }: { to: number; s
       {label && (
         <Text style={{ color: t.sub, fontSize: 13, fontWeight: '600' }}>{left <= 0 ? 'Overdue by' : typeof label === 'string' ? label : 'Time left'}</Text>
       )}
-      <Text style={[{ color, fontSize: 22, fontWeight: '600', fontVariant: ['tabular-nums'] }, blend() as TextStyle, style]}>{short ? shortCountdown(left) : countdownText(left, sec)}</Text>
+      <Text style={[{ color: short && t.calm ? t.sub : color, fontSize: 22, fontWeight: '600', fontVariant: ['tabular-nums'] }, blend() as TextStyle, style]}>
+        {!short ? countdownText(left, sec) : t.calm ? dueWord(to, now) : shortCountdown(left)}
+      </Text>
     </View>
+  );
+}
+
+/** Tells every screen when the countdown is in words (Settings → Appearance → Countdown). */
+export function CalmProvider({ children }: { children: React.ReactNode }) {
+  return <CalmContext.Provider value={countdownMode(useStore().settings) === 'words'}>{children}</CalmContext.Provider>;
+}
+
+/** The main card's countdown, in numbers or in words. */
+export function MainCountdown(props: { tp: TaskPlan; to: number; label: string }) {
+  return useTheme().calm ? <InWords {...props} /> : <CountdownBig to={props.to} label={props.label} />;
+}
+
+/** Tap it and the numbers show for a moment. */
+function InWords({ tp, to, label }: { tp: TaskPlan; to: number; label: string }) {
+  const t = useTheme();
+  const { now } = useStore();
+  const [numbers, setNumbers] = useState(false);
+  useEffect(() => {
+    if (!numbers) return;
+    const h = setTimeout(() => setNumbers(false), 4000);
+    return () => clearTimeout(h);
+  }, [numbers]);
+  const [say, help] = calmWords(tp, now);
+  return (
+    <Pressable onPress={() => setNumbers((v) => !v)} accessibilityRole="button" accessibilityHint="Shows the time left" style={{ minHeight: 66, gap: 2 }}>
+      <Text style={{ color: t.sub, fontSize: 13, fontWeight: '600' }}>{label}</Text>
+      {numbers ? (
+        <CountdownBig to={to} label={false} />
+      ) : (
+        <>
+          <Text style={{ color: t.accent, fontSize: 22, fontWeight: '600' }}>{say}</Text>
+          {!!help && <Text style={{ color: t.sub, fontSize: 14 }}>{help}</Text>}
+        </>
+      )}
+    </Pressable>
   );
 }

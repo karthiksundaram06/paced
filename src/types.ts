@@ -72,6 +72,8 @@ export interface Settings {
   autoSync: boolean;
   /** Countdowns and timers tick in seconds; off shows minutes only. */
   showSeconds: boolean;
+  /** With showSeconds off: words instead of a countdown, and no red or orange. */
+  calm?: boolean;
   minChunkMin: number; // don't schedule blocks shorter than this
   /** Split each task's work evenly over the days before its deadline, instead of as early as possible. */
   spreadWork: boolean;

@@ -91,6 +91,7 @@ export function WeekStrip({ selected, onSelect }: { selected: number; onSelect: 
   const loadColor = (d: DayLoad) => {
     if (d.plannedMin <= 0) return t.border;
     const ratio = d.freeMin > 0 ? d.plannedMin / d.freeMin : 1;
+    if (t.calm) return t.accent + (ratio > 0.8 ? 'FF' : ratio > 0.5 ? 'A6' : '59'); // fuller is stronger, nothing is wrong
     if (ratio > 0.8) return t.danger;
     if (ratio > 0.5) return t.warn;
     return t.ok;
@@ -169,7 +170,7 @@ export function WeekStrip({ selected, onSelect }: { selected: number; onSelect: 
               </View>
               <View style={{ width: 22, height: 4, borderRadius: 2, backgroundColor: loadColor(d) }} />
               <View style={{ height: 6, justifyContent: 'center' }}>
-                {d.deadlines > 0 && <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: t.danger }} />}
+                {d.deadlines > 0 && <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: t.alarm }} />}
               </View>
             </Pressable>
           );

@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CalmProvider } from './src/components/Countdown';
 import { ProjectEditor } from './src/components/ProjectEditor';
 import { ShortcutGuide } from './src/components/ShortcutGuide';
 import { SideNav, useNavLayout } from './src/components/SideNav';
@@ -69,7 +70,7 @@ function Main() {
 
   const side = nav !== 'bottom';
   // A dot on Today while you're elsewhere: green for a running timer, red when a deadline is at risk.
-  const badgeOf = (key: Tab) => (key !== 'today' || tab === 'today' ? false : timer ? t.ok : atRisk > 0 ? t.danger : false);
+  const badgeOf = (key: Tab) => (key !== 'today' || tab === 'today' ? false : timer ? t.ok : atRisk > 0 && !t.calm ? t.danger : false);
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, flexDirection: side ? 'row' : 'column' }}>
@@ -159,7 +160,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <Themed />
+        <CalmProvider>
+          <Themed />
+        </CalmProvider>
       </StoreProvider>
     </SafeAreaProvider>
   );
