@@ -10,15 +10,16 @@ You add a task and say roughly how long it takes. Paced then tells you:
 - **Timer**: tap ▶ on any task; pausing keeps a Resume card on Today. Tracked time lowers what's left and moves the plan. Left running for over 3 h, it asks how much of that was work.
 - **An honest plan**: once today's share of a task is done, it waits for tomorrow. A task that uses up its estimate keeps getting time and asks how much longer it needs. Paced plans at most 5 h a day with lunch free (Settings → When you work), and says early when a deadline needs more or you fall behind.
 - **Your real pace**: after four finished, timed tasks, Paced knows how long things take you compared with your guess, and offers that for new tasks.
-- **Add in one line**: tap + and type `ADM report Fri 17:00 3h`. Days, dates (15 jan, 15/1), times and lengths at the end of the line fill in the deadline and estimate.
-- **Not now** on the main card moves a task to later today or tomorrow.
-- **Steps and repeats**: break a task into steps (the next one shows on Today), or have it come back daily, on weekdays, weekly, every 2 weeks or monthly.
+- **Add in one line**: tap + and type `ADM report Fri 17:00 3h`. Days, dates (15 jan, 15/1), times and lengths at the end of the line fill in the deadline and estimate. Or **paste a list**: every line becomes its own task.
+- **Search** (the magnifier on Tasks): looks through names, projects, steps and notes, finished tasks too.
+- **Not now** on the main card moves a task to later today or tomorrow. Put off twice, its card offers **Just 5 minutes**, and the next Not now suggests a tiny first step.
+- **Steps and repeats**: break a task into steps (the next one shows on Today), or have it come back daily, on weekdays, weekly, every 2 weeks, monthly, or by a rule of your own (every Tuesday and Thursday, every 3 months, every year, 3 days after you finish it).
 - **Deleted tasks** go to Tasks → Deleted for 30 days, so you can restore them.
-- **Appearance**: 8 accent colours and 4 fonts (Default, Notion/Inter, Serif, Mono).
+- **Appearance**: 8 accent colours, 6 that tint the background too (Daylight follows the clock), and 4 fonts (Default, Notion/Inter, Serif, Mono).
 - **Lock Screen countdown**: a live countdown to your next deadline as a Lock Screen or Home Screen widget, through the free Scriptable app (Settings → More → Lock Screen countdown → Copy widget script). It reads the deadlines in the "Paced" calendar.
 - **Share → Add to Paced** (shortcut guide, Part 5): share a Brightspace page, an email or any web page and Paced opens a new task named after it (site names and course codes tidied away, course shortened, e.g. "SNACS · Assignment 2") with the deadline picker first.
 - **Sync automatically**: once the iCloud Drive backup is set up, Paced saves your changes by itself about 20 seconds after you stop editing, so your iPhone, iPad and Mac stay in step without pulling to sync.
-- **Show seconds** (Settings → Appearance): the main countdown and the work timer tick every second; turn it off for minutes only. Lists show days and hours.
+- **Countdown** (Settings → Appearance): the main countdown and the work timer tick in seconds or minutes, or speak in words ("Enough time", "Do this one first") without red or orange. Lists show days and hours.
 - **Spread work out** (Settings → More → Work blocks, on by default): each task's work is split evenly over the days before its deadline, e.g. 3 h of exam prep due in 6 days becomes 30 min a day, never in blocks below your shortest block. Off: as early as possible.
 - **iCloud Drive backup and sync** (shortcut guide, Part 4): every sync also saves your tasks, projects and settings to iCloud Drive (Shortcuts/paced-backup.txt), and every run of the shortcut brings that file back. Clearing Safari no longer loses anything, and your iPad picks up your iPhone's tasks the next time you open Paced from its icon. Each device merges per task (newest change wins; tasks deleted for good stay deleted). If Paced is ever empty while your Paced calendar still has deadlines, Today offers to rebuild the tasks from them. A device with nothing in it never writes, so it can't clear the shared calendar or the backup. On wide screens the app stays one readable column.
 - **Early reminder** (Settings → Calendar, 1 h before by default): besides the alert right at each deadline, Calendar alerts you this long before it (30 min, 1 h, 2 h or 1 day), on your iPhone, iPad, Mac and Apple Watch. Paced adds a small "⏰ … is due in 1 h" event at that time; the shortcut's Add New Event alert just needs to be *At time of event*.
@@ -135,8 +136,12 @@ Expo SDK 58 / React Native 0.88, exported as a static web app (react-native-web)
 App.tsx                      tabs + editors
 src/scheduler.ts             planning engine (pure, tested)
 src/pace.ts                  tracked time, your real pace, "Not now" (pure, tested)
-src/quickAdd.ts              a task in one line (pure, tested)
+src/quickAdd.ts, listAdd.ts  a task in one line, a pasted list (pure, tested)
 src/repeat.ts                repeating tasks and steps (pure, tested)
+src/search.ts                finding a task again (pure, tested)
+src/colours.ts               accent colours and tinted themes (pure, tested)
+src/calm.ts                  the countdown in words (pure, tested)
+src/fiveMinutes.ts           Just 5 minutes (pure, tested)
 src/shortcutBridge.ts        web ⇄ Shortcuts calendar bridge
 src/store.tsx                data, timer, storage, sync
 src/screens/, src/components/
