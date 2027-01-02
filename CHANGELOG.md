@@ -11,6 +11,7 @@ One version per week that had updates. The current version is shown at the botto
 - A timer left running for over 3 h asks how much of it was work.
 - Your real pace: after four finished, timed tasks, Paced knows how long things take you compared with your guess, and offers that when you add a task. Done shows it too.
 - Add tasks from Today with the + button, in one line if you like: "ADM report Fri 17:00 3h" fills in the deadline and time.
+- Paste a whole list into New task: every line becomes its own task, with the day and time it mentions. Look it over, leave out what you don’t want, and add them all at once.
 - "Not now" on the main card (it replaces the bin) moves a task to later today or tomorrow, and the next one takes its place. Delete is still inside the task.
 - Steps inside a task: the next one shows on Today and can be ticked off there.
 - Repeating tasks (daily, weekdays, weekly, every 2 weeks, monthly): tick one off and the next appears with its new deadline.

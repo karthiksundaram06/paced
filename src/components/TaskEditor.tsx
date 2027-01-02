@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { clock, duration, longDate, when, whenIn } from '../format';
 import { buildPlan, loggedSecNow } from '../scheduler';
 import { useStore } from '../store';
@@ -7,9 +7,11 @@ import { useTheme } from '../theme';
 import { ruleOf, saveRule } from '../repeat';
 import type { Priority, Step, Task } from '../types';
 import { blend, Button, ChipGroup, Collapse, FieldLabel, Icon, RoundButton, Sheet, StatusPill } from '../ui';
+import { parseList } from '../listAdd';
 import { parseQuick } from '../quickAdd';
 import { adjustedEstimate, editTask, paceText, realPace } from '../pace';
 import { DeadlineField } from './DeadlineField';
+import { ListAdd } from './ListAdd';
 import { Answers, MoreTime } from './MoreTime';
 import { RepeatField, type Repeats } from './RepeatField';
 import { StepsField } from './Steps';
@@ -70,6 +72,33 @@ export function TaskEditor({
     if (quick.deadline !== undefined) setDeadline(undefined);
     if (quick.estimateMin !== undefined) setEstimateMin(60);
   };
+
+  // New task: a whole list instead, one task per line.
+  const [list, setList] = useState<string | null>(null);
+  const [open, setOpen] = useState(visible);
+  if (open !== visible) {
+    setOpen(visible);
+    if (visible) setList(null);
+  }
+  const listed = useMemo(() => (list === null ? [] : parseList(list, Math.floor(now / 60000) * 60000)), [list, now]);
+  const addList = () => {
+    for (const x of listed) store.addTask({ title: x.title, projectId, estimateMin: x.estimateMin ?? 60, deadline: x.deadline, priority: 2 });
+    onClose();
+  };
+  // Several lines pasted in the name box are a list too. (A one-line box would string them together.)
+  const titleBox = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const canList = visible && !task && !title && list === null;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !canList) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const text = e.clipboardData?.getData('text/plain') ?? '';
+      if (e.target !== (titleBox.current as unknown) || parseList(text, Date.now()).length < 2) return;
+      e.preventDefault();
+      setList(text);
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [canList]);
 
   useEffect(() => {
     if (!visible) return;
@@ -138,9 +167,16 @@ export function TaskEditor({
   const better = logged > 0 || guessMin !== undefined ? null : adjustedEstimate(estimateMin, pace);
   const line = preview ? deadlineLine(preview.draft, preview.tp, now) : null;
 
+  if (list !== null)
+    return (
+      <Sheet visible={visible} title="New tasks" onClose={onClose} onSave={addList} saveLabel={listed.length ? `Add ${listed.length}` : 'Add'} saveDisabled={!listed.length} dirty={!!list.trim()}>
+        <ListAdd text={list} items={listed} projectId={projectId} onText={setList} onProject={setProjectId} />
+      </Sheet>
+    );
   return (
     <Sheet visible={visible} title={task ? 'Edit task' : 'New task'} onClose={onClose} onSave={save} saveDisabled={!title.trim()} dirty={dirty}>
       <TextInput
+        ref={titleBox}
         value={title}
         onChangeText={typeTitle}
         placeholder="What needs doing?"
@@ -164,7 +200,15 @@ export function TaskEditor({
               </Pressable>
             </>
           ) : (
-            <Text style={{ color: t.sub, fontSize: 13 }}>Type it in one line: ADM report Fri 17:00 3h</Text>
+            <View style={{ gap: 3 }}>
+              <Text style={{ color: t.sub, fontSize: 13 }}>Type it in one line: ADM report Fri 17:00 3h</Text>
+              <View style={{ flexDirection: 'row', gap: 4 }}>
+                <Text style={{ color: t.sub, fontSize: 13 }}>or</Text>
+                <Pressable hitSlop={12} accessibilityRole="button" onPress={() => setList('')}>
+                  <Text style={{ color: t.accent, fontSize: 13, fontWeight: '700' }}>paste a list</Text>
+                </Pressable>
+              </View>
+            </View>
           )}
         </View>
       )}
