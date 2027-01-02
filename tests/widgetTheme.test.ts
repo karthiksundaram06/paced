@@ -21,8 +21,8 @@ test('the line names the accent and the font', () => {
   assert.equal(themeNote({ accent: '', font: undefined as never }), 'Paced theme: indigo/system');
 });
 test('only deadlines get it, nothing else changes', () => {
-  const out = withThemeNote(events, { accent: 'red', font: 'mono' });
-  assert.deepEqual(out.map((e) => e.n), [undefined, 'Paced theme: red/mono', undefined, 'Paced theme: red/mono']);
+  const out = withThemeNote(events, { accent: 'pink', font: 'mono' });
+  assert.deepEqual(out.map((e) => e.n), [undefined, 'Paced theme: pink/mono', undefined, 'Paced theme: pink/mono']);
   assert.deepEqual(out.map(({ t, s, e }) => ({ t, s, e })), events);
   assert.ok(!('n' in out[0]) && !('n' in out[2]));
 });

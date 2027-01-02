@@ -13,7 +13,8 @@ import { pickBackupFile, saveBackup } from '../webFiles';
 import { WEEKDAY_SHORT, duration, relative } from '../format';
 import { startOfDay } from '../scheduler';
 import { IS_WEB, useStore } from '../store';
-import { ACCENTS, useTheme } from '../theme';
+import { accentOf, ACCENTS } from '../colours';
+import { useTheme } from '../theme';
 import { blend, Button, Card, Chip, ChipGroup, Collapse, Divider, Icon, Muted, SectionTitle, Sheet, Toggle } from '../ui';
 import { CURRENT_VERSION, releaseDate, RELEASES } from '../changelog';
 
@@ -113,7 +114,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
         <Text style={{ color: t.text, fontSize: 16 }}>Colour</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, justifyContent: 'space-between' }}>
           {ACCENTS.map((a) => {
-            const selected = (settings.accent ?? 'indigo') === a.key;
+            const selected = (accentOf(settings.accent) ?? ACCENTS[0]) === a;
             const swatch = t.dark ? a.dark : a.light;
             return (
               <Pressable

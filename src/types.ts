@@ -81,7 +81,7 @@ export interface Settings {
   appCalendarId?: string;
   shortcutReady?: boolean; // web: the Paced Sync shortcut has delivered events at least once
   autoWrite: boolean; // web: hand the plan to Shortcuts by itself when it changed (opens Shortcuts briefly). Off by default.
-  accent: string; // colour key from ACCENTS in theme.ts
+  accent: string; // colour key from colours.ts
   font: 'system' | 'inter' | 'serif' | 'mono'; // web: app-wide text font
   motion: 'follow' | 'always' | 'off'; // animations: follow the device's Reduce Motion, always on, or off
   appearance: 'system' | 'light' | 'dark'; // light or dark: follow the device, or always one (kept per device)

@@ -33,6 +33,7 @@ export const RELEASES: Release[] = [
       'An easier start: a new Paced opens with your first task, and calendar setup comes after. Windows and Android no longer show the Shortcut setup, which only works on Apple devices.',
       'In Safari without the iCloud backup, Paced warns that tasks can be cleared, and saves a copy in one tap.',
       'A softer Start timer button on the main card, so the task and its countdown stand out first.',
+      'Graphite, black and white, takes the place of the colour Red, which made everything look late.',
       'Switches now wear your theme colour with a white knob, and are easy to see when they are off.',
       'Calmer countdowns: only the main card and the running timer show seconds. Lists show days and hours (4d 11h).',
       'Finish your last task and Today says All done, with how much you worked and finished.',
