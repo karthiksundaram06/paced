@@ -13,6 +13,7 @@ One version per week that had updates. The current version is shown at the botto
 - Add tasks from Today with the + button, in one line if you like: "ADM report Fri 17:00 3h" fills in the deadline and time.
 - Paste a whole list into New task: every line becomes its own task, with the day and time it mentions. Look it over, leave out what you don’t want, and add them all at once.
 - "Not now" on the main card (it replaces the bin) moves a task to later today or tomorrow, and the next one takes its place. Delete is still inside the task.
+- Just 5 minutes: after two times "Not now", a task’s card offers 5 minutes with a circle that empties, and the next "Not now" suggests a tiny first step. Nothing changes for other tasks.
 - Steps inside a task: the next one shows on Today and can be ticked off there.
 - Repeating tasks (daily, weekdays, weekly, every 2 weeks, monthly): tick one off and the next appears with its new deadline.
 - More repeats, under Custom: every 3 days, every Tuesday and Thursday, every 6 months, every year, or counted from the day you finish it. You see the next four dates while you choose.

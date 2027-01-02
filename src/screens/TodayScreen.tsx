@@ -8,11 +8,13 @@ import { WeekStrip } from '../components/WeekStrip';
 import { CountdownBig, CountdownText, MainCountdown } from '../components/Countdown';
 import { Screen } from '../components/Screen';
 import { Answers, MoreTime } from '../components/MoreTime';
-import { NextStep } from '../components/Steps';
+import { FiveCard, TinyStep } from '../components/FiveMinutes';
+import { newStep, NextStep } from '../components/Steps';
 import { UnsavedCard } from '../components/UnsavedCard';
 import { deviceHasShortcuts } from '../platform';
 import { taskIssue, tightText } from '../components/TaskRow';
 import { clock, duration, longDate, relative, stopwatch, when, whenIn } from '../format';
+import { comeBack, fiveStage, GOAL_MIN, isStuck, putOff as putOffOnceMore } from '../fiveMinutes';
 import { longSession, putOffChoices } from '../pace';
 import { nextStep, stepsDone } from '../repeat';
 import { addDays, loggedSecNow, MIN, startOfDay, trackedTodaySec } from '../scheduler';
@@ -41,8 +43,13 @@ export function TodayScreen({
   const t = useTheme();
   const s = useStore();
   // "Moved to tomorrow · Undo" bar after "Not now"
-  const [undo, setUndo] = useState<{ id: string; text: string; before?: number } | null>(null);
+  const [undo, setUndo] = useState<{ id: string; text: string; before?: number; count?: number } | null>(null);
   const [putOff, setPutOff] = useState<string | null>(null); // the task whose "Not now" choices are open
+  // A "Just 5 minutes" that was stopped, and how long it ran: shown until you choose what's next.
+  const [five, setFive] = useState<{ id: string; min: number } | null>(null);
+  useEffect(() => {
+    if (s.timer) setFive(null);
+  }, [s.timer]);
   // Day picked in the week strip; the Schedule section shows that day.
   const [selectedDay, setSelectedDay] = useState(() => startOfDay(Date.now()));
   // Picking another day slides its schedule in from that side; the Up next card slides in when its task changes.
@@ -100,6 +107,18 @@ export function TodayScreen({
   const over = limit > 0 ? plannedToday + workedToday - limit : 0;
   const todayNote = over >= 5 ? `${duration(over)} over your limit` : workedToday >= 1 ? `${duration(workedToday)} done` : limit > 0 ? `of ${duration(limit)} at most` : ' ';
   const todayDone = !!nextBlock && nextBlock.start >= dayEnd && workedToday >= 5;
+
+  const fiveDone = !isRunning && five && five.id === activeTask?.id ? five.min : undefined;
+  const fiveKey = fiveDone !== undefined ? 'reached' : isRunning ? fiveStage(timer, now) : null;
+  const enough = (task: Task) => {
+    const until = comeBack(now, s.settings, plan.tasks[task.id]?.deadline);
+    if (isRunning) s.stopTimer();
+    s.dismissPaused();
+    if (until === undefined) return;
+    setUndo({ id: task.id, text: `${task.title}: ${whenIn(until, now)}` });
+    s.updateTask(task.id, { notBefore: until });
+  };
+  const stuck = !!nextTask && isStuck(nextTask);
 
   const later = nextTask && !todayDone ? putOffChoices(now, s.settings, plan.tasks[nextTask.id]?.deadline) : [];
 
@@ -261,11 +280,19 @@ export function TodayScreen({
 
         {/* Now / Up next */}
         <SlideIn
-          key={activeTask ? `now-${activeTask.id}` : nextBlock && nextTask ? `next-${nextTask.id}` : 'empty'}
+          key={activeTask ? `now-${activeTask.id}-${fiveKey ?? ''}` : nextBlock && nextTask ? `next-${nextTask.id}` : 'empty'}
           from={20}
           animate={settled.current}
         >
-        {activeTask ? (
+        {activeTask && fiveKey ? (
+          <FiveCard
+            task={activeTask}
+            stopped={fiveDone}
+            onStop={(min) => setFive({ id: activeTask.id, min })}
+            onKeepGoing={() => (isRunning ? s.dropGoal() : s.startTimer(activeTask.id))}
+            onEnough={() => enough(activeTask)}
+          />
+        ) : activeTask ? (
           <Card style={{ backgroundColor: t.accent, gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={{ color: t.accentText, opacity: 0.8, fontWeight: '700', fontSize: 13, flex: 1 }}>
@@ -357,14 +384,25 @@ export function TodayScreen({
                 </Pressable>
               )}
             </View>
-            <Collapse open={putOff === nextTask.id}>
+            <Collapse open={putOff === nextTask.id} style={{ gap: 10 }}>
+              {stuck && !nextStep(nextTask) && (
+                <>
+                  <TinyStep
+                    onPick={(title) => {
+                      setPutOff(null);
+                      s.updateTask(nextTask.id, { steps: [...(nextTask.steps ?? []), newStep(title)] });
+                    }}
+                  />
+                  <Muted style={{ fontSize: 13 }}>Or come back to it</Muted>
+                </>
+              )}
               <Answers
                 options={later.map((c) => ({
                   label: c.label,
                   onPress: () => {
                     setPutOff(null);
-                    setUndo({ id: nextTask.id, text: `${nextTask.title}: ${whenIn(c.until, now)}`, before: nextTask.notBefore });
-                    s.updateTask(nextTask.id, { notBefore: c.until });
+                    setUndo({ id: nextTask.id, text: `${nextTask.title}: ${whenIn(c.until, now)}`, before: nextTask.notBefore, count: nextTask.putOff });
+                    s.updateTask(nextTask.id, putOffOnceMore(nextTask, c.until));
                   },
                 }))}
               />
@@ -392,7 +430,12 @@ export function TodayScreen({
             {plan.tasks[nextTask.id]?.deadline !== undefined && (
               <MainCountdown tp={plan.tasks[nextTask.id]} to={plan.tasks[nextTask.id].deadline!} label={`Due ${whenIn(plan.tasks[nextTask.id].deadline!, now)}`} />
             )}
-            <Button title="Start timer" icon="play" kind="soft" onPress={() => s.startTimer(nextTask.id)} style={{ marginTop: 4 }} />
+            {stuck && <Button title="Just 5 minutes" icon="play" kind="soft" onPress={() => s.startTimer(nextTask.id, GOAL_MIN)} style={{ marginTop: 4 }} />}
+            {stuck ? (
+              <Button title="Start timer" kind="plain" onPress={() => s.startTimer(nextTask.id)} style={{ paddingVertical: 4 }} />
+            ) : (
+              <Button title="Start timer" icon="play" kind="soft" onPress={() => s.startTimer(nextTask.id)} style={{ marginTop: 4 }} />
+            )}
           </Card>
         ) : allDone ? (
           <AllDone tasks={doneToday} workedMin={workedToday} animate={settled.current} onNewTask={onNewTask} />
@@ -575,13 +618,13 @@ export function TodayScreen({
         {undo ? (
           <>
             <Icon name="time-outline" size={18} color={t.sub} />
-            <Text style={{ color: t.text, flex: 1 }} numberOfLines={1}>
+            <Text style={{ color: t.text, flex: 1 }} numberOfLines={2}>
               {undo.text}
             </Text>
             <Pressable
               hitSlop={10}
               onPress={() => {
-                s.updateTask(undo.id, { notBefore: undo.before });
+                s.updateTask(undo.id, { notBefore: undo.before, putOff: undo.count });
                 setUndo(null);
               }}
             >

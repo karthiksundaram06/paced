@@ -53,6 +53,7 @@ export interface Task {
   nextId?: string; // the next round, made when this one was ticked off
   /** "Not now": don't plan it before this moment. */
   notBefore?: number;
+  putOff?: number; // how often "Not now" was chosen since you last worked on it
   /** When the current estimate and deadline were set, and the minutes tracked by then: the pace is measured from here. */
   base?: { at: number; min: number };
 }
@@ -62,6 +63,7 @@ export interface RunningTimer {
   startedAt: number; // epoch ms
   /** You confirmed this much of a long session was really work; more than 3 h beyond it asks again. */
   okSec?: number;
+  goalMin?: number; // "Just 5 minutes": stop and say so after this long
 }
 
 export interface Settings {

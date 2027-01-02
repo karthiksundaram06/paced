@@ -5,7 +5,7 @@ import type { Step } from '../types';
 import { Icon } from '../ui';
 import { TickCircle } from './TickCircle';
 
-const newStep = (title: string): Step => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title, done: false });
+export const newStep = (title: string): Step => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title, done: false });
 
 // The row itself is the field; a browser's own focus box around half of it only looks broken.
 const PLAIN = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : undefined;

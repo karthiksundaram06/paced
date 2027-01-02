@@ -80,7 +80,10 @@ export interface Store {
   updateProject: (id: string, patch: Partial<Project>) => void;
   deleteProject: (id: string, deleteTasks: boolean) => void;
 
-  startTimer: (taskId: string) => void;
+  /** With a goal it's a short one: "Just 5 minutes". */
+  startTimer: (taskId: string, goalMin?: number) => void;
+  /** Past the goal and still going: from here on it's a normal timer. */
+  dropGoal: () => void;
   stopTimer: () => void;
   dismissPaused: () => void;
   /** The timer was left running: log this much of it instead, and stop it. */
@@ -729,18 +732,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   /* ---- timer ---- */
-  const startTimer: Store['startTimer'] = (taskId) => {
+  const startTimer: Store['startTimer'] = (taskId, goalMin) => {
     const at = Date.now();
     const tm = ref.current.timer;
     if (tm?.taskId === taskId) return;
     if (tm) setTasksS((xs) => commitTimer(xs, tm, at));
-    setTimer({ taskId, startedAt: at });
-    // Starting it after all ends a "Not now".
-    if (ref.current.tasks.find((x) => x.id === taskId)?.notBefore) setTasksS((xs) => xs.map((x) => (x.id === taskId ? { ...x, notBefore: undefined } : x)));
+    setTimer({ taskId, startedAt: at, ...(goalMin && { goalMin }) });
+    // Starting it after all ends a "Not now", and how often there was one.
+    const task = ref.current.tasks.find((x) => x.id === taskId);
+    if (task?.notBefore || task?.putOff) setTasksS((xs) => xs.map((x) => (x.id === taskId ? { ...x, notBefore: undefined, putOff: undefined } : x)));
     setPaused(null);
     setNow(at);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
   };
+
+  const dropGoal: Store['dropGoal'] = () => setTimer((tm) => (tm ? { ...tm, goalMin: undefined } : tm));
 
   const stopTimer: Store['stopTimer'] = () => {
     const at = Date.now();
@@ -827,6 +833,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     deleteProject,
     startTimer,
     stopTimer,
+    dropGoal,
     dismissPaused: () => setPaused(null),
     fixTimer,
     keepTimer,
