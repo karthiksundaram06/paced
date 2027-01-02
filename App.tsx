@@ -60,7 +60,7 @@ function Main() {
   }
 
   const openTask = (task: Task) => setTaskEditor({ task });
-  const newTask = (projectId?: string) => setTaskEditor({ task: null, projectId });
+  const newTask = (projectId?: string, title?: string) => setTaskEditor({ task: null, projectId, title });
   const openProject = (project: Project) => setProjectEditor({ project });
 
   const atRisk = tasks.filter((x) => !x.done && ['late', 'overdue', 'unscheduled'].includes(plan.tasks[x.id]?.status)).length;

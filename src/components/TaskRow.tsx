@@ -5,10 +5,12 @@ import { stepsDone } from '../repeat';
 import { loggedSecNow } from '../scheduler';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
+import type { Found } from '../search';
 import type { Task, TaskPlan } from '../types';
 import { Icon, Progress, pressStyle, RoundButton, StatusPill, useReduceMotion } from '../ui';
 import { flipProps } from '../flip';
 import { CountdownPill } from './Countdown';
+import { Marked } from './Marked';
 import { TickCircle } from './TickCircle';
 
 const behindText = (tp: TaskPlan) => `${duration(tp.behindMin ?? 0)} behind. ${duration(tp.perDayMin ?? 0)} a day gets it done`;
@@ -72,7 +74,18 @@ export function deadlineLine(task: Task, tp: TaskPlan | undefined, now: number):
   return { text: '', tone: 'normal' };
 }
 
-export function TaskRow({ task, onPress, showProject = false }: { task: Task; onPress: () => void; showProject?: boolean }) {
+export function TaskRow({
+  task,
+  onPress,
+  showProject = false,
+  found,
+}: {
+  task: Task;
+  onPress: () => void;
+  showProject?: boolean;
+  /** In search results: what was typed, and the step or note it was found in. */
+  found?: { query: string; line: Found['line'] };
+}) {
   const t = useTheme();
   const { plan, timer, now, projects, startTimer, stopTimer, setDone, settings } = useStore();
   const reduce = useReduceMotion();
@@ -107,10 +120,11 @@ export function TaskRow({ task, onPress, showProject = false }: { task: Task; on
   const issueColor = tp && ['overrun', 'behind', 'tight'].includes(tp.status) ? t.warn : t.danger;
   const progress = task.estimateMin > 0 ? logged / 60 / task.estimateMin : 0;
   const over = logged / 60 > task.estimateMin;
+  const glide = found ? {} : flipProps(task.id); // search results change with every letter, so they don't glide
 
   return (
     <Animated.View
-      {...flipProps(task.id)}
+      {...glide}
       onLayout={(e) => ticking === null && setHeight(e.nativeEvent.layout.height)}
       style={
         ticking === null
@@ -151,10 +165,16 @@ export function TaskRow({ task, onPress, showProject = false }: { task: Task; on
                 flexShrink: 1,
               }}
             >
-              {task.title}
+              <Marked text={task.title} query={found?.query} />
             </Text>
             {task.repeat && !task.done && <Icon name="repeat" size={14} color={t.faint} />}
           </View>
+
+          {found?.line && (
+            <Text numberOfLines={2} style={{ color: t.sub, fontSize: 14 }}>
+              {found.line.kind}: <Marked text={found.line.text} query={found.query} />
+            </Text>
+          )}
 
           <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 8, rowGap: 4, flexWrap: 'wrap' }}>
             {!task.done && tp?.deadline !== undefined && <CountdownPill to={tp.deadline} />}
@@ -179,7 +199,9 @@ export function TaskRow({ task, onPress, showProject = false }: { task: Task; on
             {showProject && project && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: project.color }} />
-                <Text style={{ color: t.sub, fontSize: 13 }}>{project.name}</Text>
+                <Text style={{ color: t.sub, fontSize: 13 }}>
+                  <Marked text={project.name} query={found?.query} />
+                </Text>
               </View>
             )}
           </View>

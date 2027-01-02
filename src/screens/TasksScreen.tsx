@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Screen } from '../components/Screen';
 import { TaskRow } from '../components/TaskRow';
+import { isIn, type Search, SearchBar, SearchResults } from '../components/TaskSearch';
 import { confirmAction } from '../confirm';
 import { duration, relative, when } from '../format';
 import { paceText, realPace } from '../pace';
@@ -17,18 +18,20 @@ export function TasksScreen({
   onNewProject,
 }: {
   onOpenTask: (t: Task) => void;
-  onNewTask: (projectId?: string) => void;
+  onNewTask: (projectId?: string, title?: string) => void;
   onOpenProject: (p: Project) => void;
   onNewProject: () => void;
 }) {
   const t = useTheme();
   const { tasks, projects, plan, now, deletedTasks, restoreTask, purgeTask, emptyDeleted } = useStore();
-  const [showDone, setShowDone] = useState(false);
+  const [doneTab, setShowDone] = useState(false);
+  const [search, setSearch] = useState<Search | null>(null);
+  const showDone = doneTab && !search;
   const [showDeleted, setShowDeleted] = useState(false);
 
   const visible = tasks.filter((x) => x.done === showDone);
-  const sortTasks = (xs: Task[]) =>
-    showDone
+  const sortTasks = (xs: Task[], done = showDone) =>
+    done
       ? [...xs].sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0))
       : [...xs].sort((a, b) => {
           const fa = plan.tasks[a.id]?.blocks[0]?.start ?? Infinity;
@@ -39,7 +42,9 @@ export function TasksScreen({
   const groups: { project?: Project; tasks: Task[] }[] = [
     ...projects.map((p) => ({ project: p, tasks: sortTasks(visible.filter((x) => x.projectId === p.id)) })),
     { project: undefined, tasks: sortTasks(visible.filter((x) => !x.projectId || !projects.some((p) => p.id === x.projectId))) },
-  ].filter((g) => g.tasks.length > 0 || (g.project && !showDone));
+  ]
+    .filter((g) => g.tasks.length > 0 || (g.project && !showDone))
+    .filter((g) => !search || (!search.text.trim() && isIn(search.where, g.project?.id)));
 
   const pace = showDone ? realPace(tasks) : null;
 
@@ -54,15 +59,35 @@ export function TasksScreen({
           </Pressable>
         }
       >
-        <ChipGroup
-          options={[
-            { key: 'open', label: `Open (${tasks.filter((x) => !x.done).length})` },
-            { key: 'done', label: `Done (${tasks.filter((x) => x.done).length})` },
-          ]}
-          value={showDone ? 'done' : 'open'}
-          onChange={(k) => setShowDone(k === 'done')}
-          style={{ marginBottom: 4 }}
-        />
+        {search ? (
+          <SearchBar search={search} onChange={setSearch} />
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+            <ChipGroup
+              options={[
+                { key: 'open', label: `Open (${tasks.filter((x) => !x.done).length})` },
+                { key: 'done', label: `Done (${tasks.filter((x) => x.done).length})` },
+              ]}
+              value={showDone ? 'done' : 'open'}
+              onChange={(k) => setShowDone(k === 'done')}
+              style={{ flex: 1 }}
+            />
+            {tasks.length > 0 && <RoundButton icon="search" size={36} onPress={() => setSearch({ text: '', where: 'all' })} label="Search tasks" />}
+          </View>
+        )}
+
+        {!!search?.text.trim() && (
+          <SearchResults
+            search={search}
+            sort={sortTasks}
+            onOpenTask={onOpenTask}
+            onAdd={(title, projectId) => {
+              setSearch(null);
+              setShowDone(false);
+              onNewTask(projectId, title);
+            }}
+          />
+        )}
 
         {pace && (
           <Card style={{ gap: 2 }}>
@@ -73,7 +98,7 @@ export function TasksScreen({
           </Card>
         )}
 
-        {groups.length === 0 && (
+        {groups.length === 0 && !search && (
           <Empty
             icon={showDone ? 'checkmark-done-outline' : 'list-outline'}
             title={showDone ? 'Nothing finished yet' : 'No tasks yet'}
@@ -125,7 +150,7 @@ export function TasksScreen({
           );
         })}
 
-        {deletedTasks.length > 0 && (
+        {deletedTasks.length > 0 && !search && (
           <View style={{ marginTop: 16 }}>
             <Pressable
               onPress={() => setShowDeleted((v) => !v)}
