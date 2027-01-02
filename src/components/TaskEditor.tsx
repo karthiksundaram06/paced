@@ -74,10 +74,11 @@ export function TaskEditor({
     if (!visible) return;
     setAsTyped(false);
     setTitle(task?.title ?? initialTitle ?? '');
+    const given = task ? undefined : parseQuick(initialTitle ?? '', now); // a name that came with a date or a time
     setProjectId(task ? task.projectId : defaultProjectId);
-    setEstimate(task?.estimateMin ?? 60);
+    setEstimate(task?.estimateMin ?? given?.estimateMin ?? 60);
     setGuess(task?.guessMin);
-    setDeadline(task?.deadline);
+    setDeadline(task?.deadline ?? given?.deadline);
     setPriority(task?.priority ?? 2);
     setNotes(task?.notes ?? '');
     setRepeat(task?.repeat);
