@@ -35,6 +35,7 @@ export const RELEASES: Release[] = [
       'A softer Start timer button on the main card, so the task and its countdown stand out first.',
       'Graphite, black and white, takes the place of the colour Red, which made everything look late.',
       'Switches now wear your theme colour with a white knob, and are easy to see when they are off.',
+      'Six new colours that tint the background too: Paper, Forest, Midnight, Lagoon, Lavender, and Daylight, which changes with the time of day.',
       'Calmer countdowns: only the main card and the running timer show seconds. Lists show days and hours (4d 11h).',
       'Finish your last task and Today says All done, with how much you worked and finished.',
       'Shorter Settings: work blocks, suggested deadlines, backup and data, the Lock Screen countdown and How Paced plans fold away under More.',

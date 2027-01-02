@@ -13,7 +13,7 @@ import { pickBackupFile, saveBackup } from '../webFiles';
 import { WEEKDAY_SHORT, duration, relative } from '../format';
 import { startOfDay } from '../scheduler';
 import { IS_WEB, useStore } from '../store';
-import { accentOf, ACCENTS } from '../colours';
+import { ACCENTS, colourKey, shadesOf, TINTED, type Shades } from '../colours';
 import { useTheme } from '../theme';
 import { blend, Button, Card, Chip, ChipGroup, Collapse, Divider, Icon, Muted, SectionTitle, Sheet, Toggle } from '../ui';
 import { CURRENT_VERSION, releaseDate, RELEASES } from '../changelog';
@@ -35,6 +35,28 @@ const THEMES: { key: 'system' | 'light' | 'dark'; label: string }[] = [
   { key: 'light', label: 'Light' },
   { key: 'dark', label: 'Dark' },
 ];
+/** A theme in small: its background with a card on it. Daylight shows its colours through the day. */
+function ThemeTile({ name, colour, selected, onPress }: { name: string; colour: string; selected: boolean; onPress: () => void }) {
+  const t = useTheme();
+  const { now } = useStore();
+  const at = (hour: number) => shadesOf(colour, t.dark, hour * 60) as Shades;
+  const c = at(new Date(now).getHours());
+  const dots = colour === 'daylight' ? [8, 13, 20, 0].map((hour) => at(hour).accent) : [c.accent];
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }} style={{ flexBasis: '30%', flexGrow: 1, alignItems: 'center', gap: 6 }}>
+      <View style={{ alignSelf: 'stretch', padding: 10, borderRadius: 14, borderWidth: selected ? 3 : 1, margin: selected ? 0 : 2, borderColor: selected ? t.text : c.border, backgroundColor: c.bg }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 28, paddingHorizontal: 8, borderRadius: 8, backgroundColor: c.card }}>
+          {dots.map((d) => (
+            <View key={d} style={{ flex: dots.length > 1 ? 1 : undefined, width: 12, maxWidth: 12, aspectRatio: 1, borderRadius: 6, backgroundColor: d }} />
+          ))}
+          {dots.length === 1 && <View style={{ flex: 1, maxWidth: 40, height: 4, borderRadius: 2, backgroundColor: c.text }} />}
+        </View>
+      </View>
+      <Text style={{ color: selected ? t.text : t.sub, fontSize: 12, fontWeight: selected ? '700' : '500' }}>{name}</Text>
+    </Pressable>
+  );
+}
+
 /** A settings row that opens in place. Closed, it shows what's set. */
 function Fold({ title, value, children }: { title: string; value?: string; children: React.ReactNode }) {
   const t = useTheme();
@@ -114,7 +136,7 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
         <Text style={{ color: t.text, fontSize: 16 }}>Colour</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, justifyContent: 'space-between' }}>
           {ACCENTS.map((a) => {
-            const selected = (accentOf(settings.accent) ?? ACCENTS[0]) === a;
+            const selected = colourKey(settings.accent) === a.key;
             const swatch = t.dark ? a.dark : a.light;
             return (
               <Pressable
@@ -141,6 +163,19 @@ export function SettingsScreen({ onOpenGuide }: { onOpenGuide: () => void }) {
             );
           })}
         </View>
+        <Muted style={{ fontSize: 13, marginTop: 4 }}>With a background to match</Muted>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, rowGap: 14 }}>
+          {TINTED.map((x) => (
+            <ThemeTile
+              key={x.key}
+              name={x.name}
+              colour={x.key}
+              selected={colourKey(settings.accent) === x.key}
+              onPress={() => withFade(() => updateSettings({ accent: x.key }))}
+            />
+          ))}
+        </View>
+        {settings.accent === 'daylight' && <Muted style={{ fontSize: 13 }}>Blue at midday, plum in the evening, indigo at night.</Muted>}
       </Card>
 
       <Card style={{ gap: 12 }}>

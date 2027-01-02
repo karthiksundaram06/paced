@@ -1,4 +1,4 @@
-import { accentOf } from './colours';
+import { colourKey } from './colours';
 import type { SyncEvent } from './shortcutBridge';
 import type { Settings } from './types';
 
@@ -17,7 +17,7 @@ export const THEME_NOTES = true;
 export type NotedEvent = SyncEvent & { n?: string };
 
 export function themeNote(s: Pick<Settings, 'accent' | 'font'>): string {
-  return `Paced theme: ${accentOf(s.accent)?.key ?? 'indigo'}/${s.font || 'system'}`;
+  return `Paced theme: ${colourKey(s.accent)}/${s.font || 'system'}`;
 }
 
 /** The same events, with the theme line on each deadline (⚑). Work blocks and early reminders stay as they are. */

@@ -10,7 +10,7 @@ import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TasksScreen } from './src/screens/TasksScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
 import { StoreProvider, useStore } from './src/store';
-import { AccentContext, AppearanceContext, useTheme } from './src/theme';
+import { AccentContext, AppearanceContext, ClockContext, useTheme } from './src/theme';
 import type { Project, Task } from './src/types';
 import { Icon, type IconName } from './src/ui';
 
@@ -136,7 +136,10 @@ function Main() {
 
 /** Hands the chosen accent colour to every screen. */
 function Themed() {
-  const { settings } = useStore();
+  const { settings, now } = useStore();
+  const at = new Date(now);
+  // Daylight moves along every 10 minutes; the other colours don't need the time.
+  const minute = settings.accent === 'daylight' ? at.getHours() * 60 + Math.floor(at.getMinutes() / 10) * 10 : 0;
   // Web: the chosen font is applied by CSS in public/index.html via <body data-font="…">.
   useEffect(() => {
     if (Platform.OS === 'web') document.body.dataset.font = settings.font ?? 'system';
@@ -144,7 +147,9 @@ function Themed() {
   return (
     <AppearanceContext.Provider value={settings.appearance ?? 'system'}>
       <AccentContext.Provider value={settings.accent ?? 'indigo'}>
-        <Main />
+        <ClockContext.Provider value={minute}>
+          <Main />
+        </ClockContext.Provider>
       </AccentContext.Provider>
     </AppearanceContext.Provider>
   );

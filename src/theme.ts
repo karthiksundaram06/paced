@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
-import { accentOf } from './colours';
+import { shadesOf } from './colours';
 import type { RiskStatus } from './types';
 
 export interface Theme {
@@ -57,17 +57,19 @@ const dark: Theme = {
 export const AccentContext = createContext<string>('indigo');
 /** Settings → Appearance → Theme: follow the device ('system'), or always light or dark. */
 export const AppearanceContext = createContext<'system' | 'light' | 'dark'>('system');
+/** The minute of the day, for the one theme that follows the clock (Daylight). */
+export const ClockContext = createContext(0);
 
 export function useTheme(): Theme {
   const device = useColorScheme();
   const appearance = useContext(AppearanceContext);
   const scheme = appearance === 'system' ? device : appearance;
   const accentKey = useContext(AccentContext);
+  const minute = useContext(ClockContext);
   return useMemo(() => {
     const base = scheme === 'dark' ? dark : light;
-    const a = accentOf(accentKey);
-    return a ? { ...base, accent: base.dark ? a.dark : a.light } : base;
-  }, [scheme, accentKey]);
+    return { ...base, ...shadesOf(accentKey, base.dark, minute) };
+  }, [scheme, accentKey, minute]);
 }
 
 export const PROJECT_COLORS = ['#4F46E5', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#EC4899', '#8B5CF6', '#64748B'];
