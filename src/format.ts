@@ -78,3 +78,5 @@ export function stopwatch(sec: number, seconds = true): string {
 }
 
 export const WEEKDAY_SHORT = DAYS;
+export const WEEKDAY_LONG = DAYS_LONG;
+export const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

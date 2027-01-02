@@ -17,6 +17,14 @@ export interface Step {
 
 export type Repeat = 'day' | 'weekday' | 'week' | '2weeks' | 'month';
 
+/** A repeat of your own making: every 3 days, every Tuesday and Thursday, every year. */
+export interface RepeatRule {
+  every: number;
+  unit: 'day' | 'week' | 'month' | 'year';
+  days?: number[]; // week: on these weekdays (0 = Sunday); none = the deadline's own
+  fromDone?: boolean; // day: counted from the day you finish it
+}
+
 export interface Task {
   id: string;
   projectId?: string;
@@ -38,7 +46,9 @@ export interface Task {
   steps?: Step[];
   /** Comes back after it's done, with the next deadline. */
   repeat?: Repeat;
-  repeatDay?: number; // monthly: the day of the month it started on (31 stays 31 after a short month)
+  /** Set for a repeat of your own making; `repeat` is then the nearest simple one, for a Paced that doesn't know rules. */
+  rule?: RepeatRule;
+  repeatDay?: number; // monthly or yearly: the day of the month it started on (31 stays 31 after a short month)
   series?: string; // id of the first task of a repeating one
   nextId?: string; // the next round, made when this one was ticked off
   /** "Not now": don't plan it before this moment. */
@@ -135,6 +145,7 @@ export interface TaskPlan {
   unscheduledMin: number; // work that didn't fit inside the planning horizon
   overrun?: boolean; // the estimate is used up: remainingMin is Paced's guess
   shareDone?: boolean; // today's part is finished; the rest is planned from tomorrow
+  waiting?: boolean; // comes back in months or a year: not planned yet
   behindMin?: number; // how far behind an even pace
   perDayMin?: number; // work per day needed from now on (with behindMin)
   overLimitMin?: number; // work that only fits by going over the daily limit

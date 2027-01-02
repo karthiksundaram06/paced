@@ -14,6 +14,7 @@ One version per week that had updates. The current version is shown at the botto
 - "Not now" on the main card (it replaces the bin) moves a task to later today or tomorrow, and the next one takes its place. Delete is still inside the task.
 - Steps inside a task: the next one shows on Today and can be ticked off there.
 - Repeating tasks (daily, weekdays, weekly, every 2 weeks, monthly): tick one off and the next appears with its new deadline.
+- More repeats, under Custom: every 3 days, every Tuesday and Thursday, every 6 months, every year, or counted from the day you finish it. You see the next four dates while you choose.
 - Shorter task form: steps, repeat, priority and notes are folded away until you need them.
 - Three tabs instead of four: Plan has moved into Today (what needs attention, and the week strip for each day), Tasks (projects) and Settings (calendar).
 - Calmer Today and Tasks: compact deadlines that don’t repeat the big card, and a status only when something is up. No status means on track.

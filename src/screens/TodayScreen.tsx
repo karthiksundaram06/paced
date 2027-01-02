@@ -79,7 +79,7 @@ export function TodayScreen({
   const selPlanned = agenda.filter((a) => a.kind === 'block').reduce((m, a) => m + (a.end - a.start) / MIN, 0);
 
   const plannedToday = plan.blocks.filter((b) => b.start < dayEnd).reduce((m, b) => m + (b.end - b.start) / MIN, 0);
-  const remainingTotal = Object.values(plan.tasks).reduce((m, p) => m + p.remainingMin, 0);
+  const remainingTotal = Object.values(plan.tasks).reduce((m, p) => m + (p.waiting ? 0 : p.remainingMin), 0);
   const runningTask = timer ? taskById.get(timer.taskId) : undefined;
   // A paused task keeps its card (with Resume) until it's finished or dismissed.
   const pausedTask = !runningTask && s.paused ? tasks.find((x) => x.id === s.paused && !x.done) : undefined;
@@ -94,7 +94,7 @@ export function TodayScreen({
   const elapsedMin = timer ? (now - timer.startedAt) / MIN : 0;
   const workedToday = tasks.reduce((m, x) => m + trackedTodaySec(x, timer, now), 0) / 60;
   const doneToday = tasks.filter((x) => x.done && (x.doneAt ?? 0) >= dayStart).length;
-  const allDone = !tasks.some((x) => !x.done) && (doneToday > 0 || workedToday >= 1);
+  const allDone = !tasks.some((x) => !x.done && !plan.tasks[x.id]?.waiting) && (doneToday > 0 || workedToday >= 1);
   const firstVisit = tasks.length === 0 && projects.length === 0 && s.deletedTasks.length === 0;
   const limit = s.settings.dailyMaxMin;
   const over = limit > 0 ? plannedToday + workedToday - limit : 0;

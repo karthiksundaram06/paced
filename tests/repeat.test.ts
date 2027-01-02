@@ -2,9 +2,9 @@
 // Run with: TZ=Europe/Amsterdam npx tsx tests/repeat.test.ts
 import assert from 'node:assert/strict';
 import { decodeSnapshot, encodeSnapshot, makeSnapshot, mergeSnapshot } from '../src/backup';
-import { finishTask, nextDeadline, nextStep, stepsDone } from '../src/repeat';
+import { comingDates, finishTask, moveToRule, nextDeadline, nextStep, ruleOf, ruleText, saveRule, stepsDone } from '../src/repeat';
 import { addDays, buildPlan, HOUR, MIN, startOfDay } from '../src/scheduler';
-import { DEFAULT_SETTINGS, type Task } from '../src/types';
+import { DEFAULT_SETTINGS, type RepeatRule, type Task } from '../src/types';
 
 let n = 0;
 const test = (name: string, fn: () => void) => {
@@ -112,5 +112,121 @@ test('steps and repeats travel between devices', () => {
   const x = homework({ steps: [{ id: 'a', title: 'Lezen – hoofdstuk 4 ✓', done: true }], repeatDay: 13 });
   const snap = decodeSnapshot('x\n' + encodeSnapshot(makeSnapshot({ tasks: [x], projects: [], settings: DEFAULT_SETTINGS, tombstones: {} }, 5)))!;
   assert.deepEqual(byId(snap.tasks, 'hw'), x);
+});
+
+/* ---------- repeats of your own making ---------- */
+const custom = (rule: RepeatRule, over: Partial<Task> = {}): Task => homework({ ...saveRule(rule, over.deadline ?? at(2, 12)), ...over });
+const next = (task: Task, now: number) => finishTask([task], task.id, true, now).tasks[1];
+const TUE_THU: RepeatRule = { every: 1, unit: 'week', days: [2, 4] };
+
+test('on the weekdays you choose', () => {
+  assert.equal(nextDeadline(at(1, 18), TUE_THU, at(1, 9)), at(3, 18)); // Tuesday → Thursday
+  assert.equal(nextDeadline(at(3, 18), TUE_THU, at(3, 9)), at(8, 18)); // Thursday → Tuesday
+  assert.equal(nextDeadline(at(1, 18), TUE_THU, at(9, 9)), at(10, 18)); // a week late: the next one ahead
+});
+test('every 2 weeks on Monday and Wednesday counts whole weeks', () => {
+  const rule: RepeatRule = { every: 2, unit: 'week', days: [3, 1] };
+  assert.deepEqual(comingDates(at(0, 9), rule, 4), [at(2, 9), at(14, 9), at(16, 9), at(28, 9)]);
+});
+test('every 3 days', () => {
+  assert.equal(nextDeadline(at(0, 9), { every: 3, unit: 'day' }, at(0, 8)), at(3, 9));
+  assert.equal(nextDeadline(at(0, 9), { every: 3, unit: 'day' }, at(7, 8)), at(9, 9));
+});
+test('every 3 months, and every year, keep the 31st and the 29th of February', () => {
+  const quarter: RepeatRule = { every: 3, unit: 'month' };
+  const apr = nextDeadline(local(2027, 1, 31), quarter, local(2027, 1, 30), 31);
+  assert.equal(apr, local(2027, 4, 30));
+  assert.equal(nextDeadline(apr, quarter, local(2027, 4, 29), 31), local(2027, 7, 31));
+  let d = local(2028, 2, 29);
+  const seen = [2029, 2030, 2031, 2032].map(() => (d = nextDeadline(d, { every: 1, unit: 'year' }, d, 29)));
+  assert.deepEqual(seen, [local(2029, 2, 28), local(2030, 2, 28), local(2031, 2, 28), local(2032, 2, 29)]);
+  // and a whole series remembers the day by itself
+  let round = custom(quarter, { deadline: local(2027, 1, 31) });
+  const days = [0, 1, 2].map(() => new Date((round = next(round, round.deadline! - HOUR)).deadline!).getDate());
+  assert.deepEqual(days, [30, 31, 31]);
+});
+test('counted from the day you finish it', () => {
+  const plants: RepeatRule = { every: 3, unit: 'day', fromDone: true };
+  assert.equal(nextDeadline(at(2, 12), plants, at(0, 10)), at(3, 12)); // done early, on Monday
+  assert.equal(nextDeadline(at(2, 12), plants, at(4, 20)), at(7, 12)); // done late, on Friday
+});
+test('counted from finishing: two devices on different days still make one next task, and the series never stops', () => {
+  const daily = custom({ every: 1, unit: 'day', fromDone: true }, { deadline: at(4, 12) });
+  assert.equal(next(daily, at(0, 10)).id, next(daily, at(1, 10)).id);
+  let tasks = [daily];
+  for (let day = 0; day < 9; day++) tasks = finishTask(tasks, tasks.find((x) => !x.done)!.id, true, at(day, 10)).tasks;
+  assert.equal(tasks.length, 10);
+  assert.equal(tasks.filter((x) => !x.done).length, 1);
+});
+test('the next round keeps the rule', () => {
+  const n1 = next(custom(TUE_THU, { deadline: at(1, 18) }), at(1, 10));
+  assert.deepEqual(n1.rule, TUE_THU);
+  assert.equal(next(n1, at(3, 10)).deadline, at(8, 18));
+});
+test('a rule that is one of the simple ones is saved as that', () => {
+  const simple = (rule: RepeatRule) => saveRule(rule, at(2, 12)); // a Wednesday
+  assert.deepEqual(simple({ every: 1, unit: 'week', days: [3] }), { repeat: 'week', rule: undefined });
+  assert.deepEqual(simple({ every: 2, unit: 'week', days: [3] }), { repeat: '2weeks', rule: undefined });
+  assert.deepEqual(simple({ every: 1, unit: 'week', days: [5, 4, 3, 2, 1] }), { repeat: 'weekday', rule: undefined });
+  assert.deepEqual(simple({ every: 1, unit: 'week', days: [0, 1, 2, 3, 4, 5, 6] }), { repeat: 'day', rule: undefined });
+  assert.deepEqual(simple({ every: 1, unit: 'day' }), { repeat: 'day', rule: undefined });
+  assert.deepEqual(simple({ every: 1, unit: 'month' }), { repeat: 'month', rule: undefined });
+  assert.deepEqual(simple({ every: 1, unit: 'week', days: [5] }).rule, { every: 1, unit: 'week', days: [5] }); // another weekday than the deadline
+});
+test('a Paced without custom repeats falls back to the nearest simple one', () => {
+  const near = (rule: RepeatRule) => saveRule(rule, at(2, 12)).repeat;
+  assert.deepEqual(
+    [near(TUE_THU), near({ every: 3, unit: 'day' }), near({ every: 10, unit: 'day' }), near({ every: 3, unit: 'week' }), near({ every: 1, unit: 'year' })],
+    ['week', 'day', 'week', '2weeks', 'month']
+  );
+});
+test('changed there, or damaged: the simple choice counts, not the old rule', () => {
+  assert.deepEqual(ruleOf({ repeat: 'week', rule: TUE_THU }), TUE_THU);
+  assert.deepEqual(ruleOf({ repeat: 'month', rule: TUE_THU }), { every: 1, unit: 'month' });
+  assert.equal(ruleOf({ rule: TUE_THU }), undefined);
+  for (const bad of [{ every: 0, unit: 'week', days: [2] }, { every: 1, unit: 'week', days: [] }, { every: 1, unit: 'week', days: [9] }, { every: 1.5, unit: 'week' }, { every: 1, unit: 'moon' }, null])
+    assert.deepEqual(ruleOf({ repeat: 'week', rule: bad as unknown as RepeatRule }), { every: 1, unit: 'week' });
+});
+test('when the next round may be planned', () => {
+  const opens = (rule: RepeatRule, deadline: number) => next(custom(rule, { deadline }), deadline - HOUR).notBefore;
+  assert.equal(opens(TUE_THU, at(1, 18)), at(3, 0)); // on its own day
+  assert.equal(opens(TUE_THU, at(1, 10)), at(2, 0)); // due in the morning: the day before too
+  assert.equal(opens({ every: 3, unit: 'day' }, at(1, 18)), at(4, 0));
+  assert.equal(opens({ every: 3, unit: 'week', days: [2] }, at(1, 18)), at(1, 18)); // from when this one was due
+  assert.equal(opens({ every: 10, unit: 'day', fromDone: true }, at(1, 18)), at(11, 0)); // plants: not before their day
+  assert.equal(opens({ every: 1, unit: 'year' }, local(2027, 3, 10)), addDays(local(2028, 3, 10, 0), -31)); // a month before
+});
+test('something for next year is not at risk, it just waits', () => {
+  const passport = next(custom({ every: 1, unit: 'year' }, { deadline: at(2, 12), estimateMin: 600 }), at(0, 9));
+  const plan = (now: number) => buildPlan({ tasks: [passport], projects: [], busy: [], settings: DEFAULT_SETTINGS, timer: null, now }).tasks[passport.id];
+  assert.deepEqual([plan(at(0, 9)).status, plan(at(0, 9)).blocks.length, plan(at(0, 9)).unscheduledMin, plan(at(0, 9)).waiting], ['ok', 0, 0, true]);
+  for (let day = 300; day < 360; day++) {
+    const tp = plan(at(day, 9));
+    // Untouched for a week after its month began, it does fall behind. It never looks too late.
+    assert.ok(tp.status === 'ok' || (day > 345 && tp.status === 'behind'), `day ${day}: ${tp.status}`);
+  }
+  assert.ok(plan(at(340, 9)).blocks.length > 0);
+});
+test('said in words', () => {
+  const say = (rule: RepeatRule) => ruleText(rule, at(1, 18)); // Tuesday 12 January
+  assert.equal(say(TUE_THU), 'Every Tuesday and Thursday');
+  assert.equal(say({ every: 1, unit: 'week', days: [0, 6, 3] }), 'Every Wednesday, Saturday and Sunday');
+  assert.equal(say({ every: 1, unit: 'week', days: [1, 2, 3, 4, 5] }), 'Every weekday');
+  assert.equal(say({ every: 2, unit: 'week', days: [2] }), 'Every 2 weeks on Tuesday');
+  assert.equal(say({ every: 2, unit: 'week', days: [1, 2, 3, 4, 5] }), 'Every 2 weeks on weekdays');
+  assert.equal(say({ every: 1, unit: 'week', days: [0, 1, 2, 3, 4, 5, 6] }), 'Every day');
+  assert.equal(say({ every: 1, unit: 'day' }), 'Every day');
+  assert.equal(say({ every: 3, unit: 'day' }), 'Every 3 days');
+  assert.equal(say({ every: 3, unit: 'day', fromDone: true }), '3 days after you finish it');
+  assert.equal(say({ every: 1, unit: 'day', fromDone: true }), '1 day after you finish it');
+  assert.equal(say({ every: 1, unit: 'month' }), 'Every month on the 12th');
+  assert.equal(say({ every: 6, unit: 'month' }), 'Every 6 months on the 12th');
+  assert.equal(say({ every: 1, unit: 'year' }), 'Every year on 12 January');
+  assert.deepEqual([1, 2, 3, 11, 12, 13, 21, 22, 23, 31].map((d) => ruleText({ every: 1, unit: 'month' }, local(2027, 1, d)).split(' ').pop()), ['1st', '2nd', '3rd', '11th', '12th', '13th', '21st', '22nd', '23rd', '31st']);
+});
+test('a deadline on a day you did not choose moves to the first one you did', () => {
+  assert.equal(moveToRule(at(6, 17), TUE_THU), at(8, 17)); // Sunday → Tuesday
+  assert.equal(moveToRule(at(3, 17), TUE_THU), at(3, 17)); // a Thursday stays
+  assert.equal(moveToRule(at(6, 17), { every: 3, unit: 'day' }), at(6, 17));
 });
 console.log(`${n} repeat tests passed`);

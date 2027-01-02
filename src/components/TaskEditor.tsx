@@ -1,16 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { clock, duration, longDate, when, whenIn } from '../format';
-import { addDays, buildPlan, loggedSecNow, startOfDay } from '../scheduler';
+import { buildPlan, loggedSecNow } from '../scheduler';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
-import { REPEATS } from '../repeat';
-import type { Priority, Repeat, Step, Task } from '../types';
+import { ruleOf, saveRule } from '../repeat';
+import type { Priority, Step, Task } from '../types';
 import { blend, Button, ChipGroup, Collapse, FieldLabel, Icon, RoundButton, Sheet, StatusPill } from '../ui';
 import { parseQuick } from '../quickAdd';
 import { adjustedEstimate, editTask, paceText, realPace } from '../pace';
 import { DeadlineField } from './DeadlineField';
 import { Answers, MoreTime } from './MoreTime';
+import { RepeatField, type Repeats } from './RepeatField';
 import { StepsField } from './Steps';
 import { deadlineLine } from './TaskRow';
 
@@ -49,7 +50,7 @@ export function TaskEditor({
   const [deadline, setDeadline] = useState<number | undefined>();
   const [priority, setPriority] = useState<Priority>(2);
   const [notes, setNotes] = useState('');
-  const [repeat, setRepeat] = useState<Repeat | undefined>();
+  const [repeats, setRepeats] = useState<Repeats>({});
   const [steps, setSteps] = useState<Step[]>([]);
   const [more, setMore] = useState(false);
 
@@ -81,7 +82,7 @@ export function TaskEditor({
     setDeadline(task?.deadline ?? given?.deadline);
     setPriority(task?.priority ?? 2);
     setNotes(task?.notes ?? '');
-    setRepeat(task?.repeat);
+    setRepeats(task?.rule && ruleOf(task) === task.rule ? { rule: task.rule } : { repeat: task?.repeat });
     setSteps(task?.steps ?? []);
     // Everything beyond name, time, deadline and project stays folded away until it's used.
     setMore(!!task && (!!task.repeat || !!task.steps?.length || !!task.notes || task.priority !== 2));
@@ -99,11 +100,12 @@ export function TaskEditor({
     return { draft, tp: plan.tasks[draftId] };
   }, [visible, task, title, projectId, estimateMin, deadline, priority, tasks, projects, busy, settings, timer, now]);
 
+  const repeating = !deadline ? { repeat: undefined, rule: undefined } : repeats.rule ? saveRule(repeats.rule, deadline) : { repeat: repeats.repeat, rule: undefined };
   const save = () => {
     const clean = quick.title;
     if (!clean) return;
     const cleanSteps = steps.map((x) => ({ ...x, title: x.title.trim() })).filter((x) => x.title);
-    const data = { title: clean, projectId, estimateMin, guessMin, deadline, priority, notes: notes.trim() || undefined, steps: cleanSteps.length ? cleanSteps : undefined, repeat: deadline ? repeat : undefined };
+    const data = { title: clean, projectId, estimateMin, guessMin, deadline, priority, notes: notes.trim() || undefined, steps: cleanSteps.length ? cleanSteps : undefined, ...repeating };
     if (task) store.updateTask(task.id, data);
     else store.addTask(data);
     onClose();
@@ -124,10 +126,11 @@ export function TaskEditor({
         estimateMin !== task.estimateMin ||
         deadline !== task.deadline ||
         priority !== task.priority ||
-        repeat !== task.repeat ||
+        repeating.repeat !== task.repeat ||
+        (!!repeats.rule && JSON.stringify(repeating.rule) !== JSON.stringify(task.rule)) ||
         JSON.stringify(steps) !== JSON.stringify(task.steps ?? []) ||
         notes !== (task.notes ?? '')
-      : !!title.trim() || !!steps.length || !!repeat || !!notes.trim() || deadline !== undefined || estimateMin !== 60 || priority !== 2 || projectId !== defaultProjectId);
+      : !!title.trim() || !!steps.length || !!repeating.repeat || !!notes.trim() || deadline !== undefined || estimateMin !== 60 || priority !== 2 || projectId !== defaultProjectId);
 
   const logged = task ? loggedSecNow(task, timer, now) / 60 : 0;
   // Offered on tasks you haven't started: later the estimate follows what's really left.
@@ -278,18 +281,14 @@ export function TaskEditor({
         <StepsField steps={steps} onChange={setSteps} />
       </View>
 
-      <View>
-        <FieldLabel>Repeat</FieldLabel>
-        <ChipGroup
-          options={[{ key: '', label: 'Never' }, ...REPEATS] as { key: Repeat | ''; label: string }[]}
-          value={repeat ?? ''}
-          onChange={(k) => {
-            setRepeat(k || undefined);
-            if (k && deadline === undefined) setDeadline(addDays(startOfDay(Date.now()), 1) + 17 * 3600_000); // it repeats from a deadline
-          }}
-        />
-        {repeat && <Text style={{ color: t.sub, fontSize: 13, marginTop: 6 }}>Tick it off and the next one appears, with its new deadline.</Text>}
-      </View>
+      <RepeatField
+        value={repeats}
+        deadline={deadline}
+        onChange={(next, due) => {
+          setRepeats(next);
+          setDeadline(due);
+        }}
+      />
 
       <View>
         <FieldLabel>Priority</FieldLabel>

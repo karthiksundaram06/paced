@@ -242,6 +242,11 @@ export function buildPlan({ tasks, projects, busy, settings, timer, now }: PlanI
       taskPlans[task.id] = { taskId: task.id, remainingMin: left, blocks: [], deadline, unscheduledMin: left, status: 'overdue' };
       continue;
     }
+    // The next round of something that comes back in months or a year: too far off to plan, and nothing's wrong.
+    if (task.notBefore !== undefined && task.notBefore > addDays(to, -7) && (deadline === undefined || deadline > to)) {
+      taskPlans[task.id] = { taskId: task.id, remainingMin: left, blocks: [], deadline, unscheduledMin: 0, status: deadline === undefined ? 'no-deadline' : 'ok', waiting: true };
+      continue;
+    }
     // Estimate used up but not done: it still needs time. Plan a guess until you say how much longer.
     const overrun = left === 0;
     const remaining = overrun ? overrunGuess(task.estimateMin) : left;
